@@ -1,0 +1,198 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إدارة الموردين - نظام إدارة المحلات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    .count-badge {
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 14px;
+    }
+    .search-box {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .search-box input {
+        padding: 8px 14px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        min-width: 200px;
+    }
+    .search-box input:focus {
+        border-color: #1976d2;
+        outline: none;
+    }
+    .search-box button {
+        padding: 8px 20px;
+        background: #1976d2;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .search-box a {
+        padding: 8px 15px;
+        background: #6b7280;
+        color: white;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 14px;
+    }
+    .pagination {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 20px;
+        flex-wrap: wrap;
+    }
+    .pagination a, .pagination span {
+        padding: 8px 16px;
+        border-radius: 6px;
+        text-decoration: none;
+        background: white;
+        border: 1px solid #e0e0e0;
+    }
+    .pagination .current {
+        background: #1976d2;
+        color: white;
+        border-color: #1976d2;
+    }
+    .pagination a:hover {
+        background: #f0f2f5;
+    }
+    .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .product-count {
+        background: #dbeafe;
+        color: #1e40af;
+        padding: 2px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    @media (max-width: 768px) {
+        .toolbar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .search-box {
+            flex-direction: column;
+        }
+        .search-box input {
+            min-width: auto;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="page-title">
+        <span class="icon">🏭</span>
+        إدارة الموردين
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="messages {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="toolbar">
+        <span class="count-badge">إجمالي {{ total_suppliers }} مورد</span>
+        <div class="actions">
+            {% if user.user_type == 'admin' %}
+                <a href="/suppliers/add/" class="btn btn-success">➕ إضافة مورد</a>
+            {% endif %}
+            <a href="/dashboard/" class="btn btn-secondary">📊 العودة للوحة</a>
+        </div>
+    </div>
+
+    <form method="GET" class="search-box">
+        <input type="text" name="search" placeholder="🔍 بحث بالاسم أو الهاتف أو جهة الاتصال" value="{{ search }}">
+        <button type="submit">🔍 بحث</button>
+        <a href="/suppliers/">↺ إعادة تعيين</a>
+    </form>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>اسم المورد</th>
+                    <th>جهة الاتصال</th>
+                    <th>الهاتف</th>
+                    <th>المنتجات</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for supplier in suppliers %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ supplier.name }}</strong>
+                        </td>
+                        <td>{{ supplier.contact_person|default:'-' }}</td>
+                        <td>{{ supplier.phone }}</td>
+                        <td>
+                            <span class="product-count">{{ supplier.total_products }} منتج</span>
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <a href="/suppliers/detail/{{ supplier.id }}/" class="btn btn-info btn-sm" style="background:#0ea5e9;color:white;">👁️ عرض</a>
+                                {% if user.user_type == 'admin' %}
+                                    <a href="/suppliers/edit/{{ supplier.id }}/" class="btn btn-primary btn-sm">✏️ تعديل</a>
+                                    <a href="/suppliers/delete/{{ supplier.id }}/" class="btn btn-danger btn-sm" onclick="return confirmDelete()">🗑️ حذف</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" style="text-align:center;padding:40px;color:#aaa;">
+                            📭 لا يوجد موردين
+                            {% if user.user_type == 'admin' %}
+                                <br><a href="/suppliers/add/" class="btn btn-success" style="margin-top:10px;">➕ إضافة مورد جديد</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if suppliers.has_other_pages %}
+        <div class="pagination">
+            {% if suppliers.has_previous %}
+                <a href="?page={{ suppliers.previous_page_number }}{% if search %}&search={{ search }}{% endif %}">← السابق</a>
+            {% endif %}
+            <span class="current">صفحة {{ suppliers.number }} من {{ suppliers.paginator.num_pages }}</span>
+            {% if suppliers.has_next %}
+                <a href="?page={{ suppliers.next_page_number }}{% if search %}&search={{ search }}{% endif %}">التالي →</a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <script>
+        function confirmDelete() {
+            return confirm('هل أنت متأكد من حذف هذا المورد؟');
+        }
+    </script>
+{% endblock %}

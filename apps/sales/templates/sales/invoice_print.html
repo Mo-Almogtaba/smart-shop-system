@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>طباعة الفاتورة - نظام إدارة المحلات</title>
+    <style>
+        @page {
+            size: A5;
+            margin: 0.5cm;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+            direction: rtl;
+            padding: 10px;
+            background: white;
+            color: #1a1a2e;
+        }
+        
+        .receipt {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            text-align: center;
+            border-bottom: 2px solid #333;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+        
+        .header .shop-name {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        
+        .header .shop-info {
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .header .invoice-number {
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 5px;
+            color: #1976d2;
+        }
+        
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            font-size: 13px;
+            border-bottom: 1px dashed #ddd;
+        }
+        
+        .info-row .label {
+            color: #666;
+        }
+        
+        .info-row .value {
+            font-weight: bold;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 13px;
+        }
+        
+        .items-table th {
+            background: #f8f9fa;
+            padding: 6px;
+            text-align: center;
+            border-bottom: 2px solid #333;
+            font-size: 12px;
+        }
+        
+        .items-table td {
+            padding: 5px 6px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .items-table .text-right {
+            text-align: right;
+        }
+        
+        .total-section {
+            border-top: 2px solid #333;
+            padding-top: 10px;
+            margin-top: 10px;
+        }
+        
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 14px;
+        }
+        
+        .total-row .label {
+            font-weight: bold;
+        }
+        
+        .total-row .value {
+            font-weight: bold;
+        }
+        
+        .total-row.grand {
+            font-size: 18px;
+            border-top: 2px solid #333;
+            padding-top: 8px;
+            margin-top: 5px;
+        }
+        
+        .total-row.grand .value {
+            color: #22c55e;
+        }
+        
+        .footer {
+            text-align: center;
+            border-top: 2px solid #333;
+            padding-top: 10px;
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+        
+        .footer .thanks {
+            font-size: 16px;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+        
+        @media print {
+            body { margin: 0; padding: 5px; }
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="receipt">
+        <!-- رأس الفاتورة -->
+        <div class="header">
+            <div class="shop-name">🏪 نظام إدارة المحلات</div>
+            <div class="shop-info">📱 0912345678</div>
+            <div class="invoice-number">فاتورة #{{ invoice.invoice_number }}</div>
+        </div>
+        
+        <!-- معلومات الفاتورة -->
+        <div class="info-row">
+            <span class="label">👤 العميل</span>
+            <span class="value">{{ invoice.customer.name|default:'عميل عادي' }}</span>
+        </div>
+        <div class="info-row">
+            <span class="label">📞 الهاتف</span>
+            <span class="value">{{ invoice.customer.phone|default:'-' }}</span>
+        </div>
+        <div class="info-row">
+            <span class="label">📅 التاريخ</span>
+            <span class="value">{{ invoice.created_at|date:'Y-m-d H:i' }}</span>
+        </div>
+        <div class="info-row">
+            <span class="label">👔 الكاشير</span>
+            <span class="value">{{ invoice.cashier.get_full_name|default:invoice.cashier.username }}</span>
+        </div>
+        <div class="info-row">
+            <span class="label">💳 طريقة الدفع</span>
+            <span class="value">{{ invoice.get_payment_method_display }}</span>
+        </div>
+        <div class="info-row">
+            <span class="label">📊 الحالة</span>
+            <span class="value">{{ invoice.get_payment_status_display }}</span>
+        </div>
+        
+        <!-- جدول المنتجات -->
+        <table class="items-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th class="text-right">المنتج</th>
+                    <th>الكمية</th>
+                    <th>سعر</th>
+                    <th>الإجمالي</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td class="text-right">{{ item.product.name }}</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ item.unit_price|floatformat:0 }}</td>
+                        <td>{{ item.total_price|floatformat:0 }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        
+        <!-- الإجماليات -->
+        <div class="total-section">
+            <div class="total-row">
+                <span class="label">المجموع</span>
+                <span class="value">{{ invoice.total_amount|floatformat:0 }} ج.س</span>
+            </div>
+            {% if invoice.discount > 0 %}
+                <div class="total-row">
+                    <span class="label">الخصم</span>
+                    <span class="value" style="color:#ef4444;">-{{ invoice.discount|floatformat:0 }} ج.س</span>
+                </div>
+            {% endif %}
+            <div class="total-row">
+                <span class="label">المدفوع</span>
+                <span class="value">{{ invoice.paid_amount|floatformat:0 }} ج.س</span>
+            </div>
+            <div class="total-row">
+                <span class="label">المتبقي</span>
+                <span class="value" style="color:{% if invoice.remaining_amount <= 0 %}#22c55e{% else %}#ef4444{% endif %};">
+                    {{ invoice.remaining_amount|floatformat:0 }} ج.س
+                </span>
+            </div>
+            <div class="total-row grand">
+                <span class="label">الإجمالي النهائي</span>
+                <span class="value">{{ net_total|floatformat:0 }} ج.س</span>
+            </div>
+        </div>
+        
+        <!-- التذييل -->
+        <div class="footer">
+            <div class="thanks">شكراً لثقتكم بنا</div>
+            <div style="margin-top:5px; font-size:11px;">
+                📍 نظام إدارة المحلات - الإصدار 1.0.0
+            </div>
+        </div>
+    </div>
+    
+    <div class="no-print" style="text-align:center; margin-top:20px; padding:20px;">
+        <button onclick="window.print()" style="padding:10px 30px; background:#1976d2; color:white; border:none; border-radius:8px; font-size:16px; cursor:pointer; margin:5px;">
+            🖨️ طباعة
+        </button>
+        <a href="/sales/invoice/{{ invoice.id }}/" style="padding:10px 30px; background:#6b7280; color:white; text-decoration:none; border-radius:8px; font-size:16px; display:inline-block; margin:5px;">
+            ← العودة
+        </a>
+    </div>
+    
+    <script>
+        // طباعة تلقائية عند التحميل (اختياري)
+        // window.onload = function() { window.print(); };
+    </script>
+</body>
+</html>

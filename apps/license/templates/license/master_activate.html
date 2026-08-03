@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔑 تفعيل مفتاح الطوارئ</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Tahoma', sans-serif;
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            direction: rtl;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            max-width: 450px;
+            width: 100%;
+            text-align: center;
+        }
+        .logo { font-size: 60px; margin-bottom: 10px; }
+        .title { font-size: 22px; font-weight: bold; color: #c62828; }
+        .subtitle { color: #666; font-size: 14px; margin-bottom: 20px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group input {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            text-align: center;
+            font-family: monospace;
+            direction: ltr;
+        }
+        .form-group input:focus { border-color: #c62828; outline: none; }
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: #c62828;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn:hover { background: #b71c1c; }
+        .warning {
+            margin-top: 15px;
+            padding: 12px;
+            background: #ffebee;
+            color: #c62828;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        .messages {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .messages.error { background: #ffebee; color: #c62828; }
+        .messages.success { background: #e8f5e9; color: #2e7d32; }
+        .back-link {
+            margin-top: 15px;
+            display: block;
+            color: #1976d2;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .back-link:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🔑</div>
+        <div class="title">مفتاح الطوارئ</div>
+        <div class="subtitle">استخدم هذا المفتاح فقط في حالات الطوارئ</div>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="messages {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <input 
+                    type="text" 
+                    name="master_key" 
+                    placeholder="أدخل مفتاح الطوارئ"
+                    required
+                    autofocus
+                >
+            </div>
+            <button type="submit" class="btn">
+                🔓 تفعيل الطوارئ
+            </button>
+        </form>
+        
+        <div class="warning">
+            ⚠️ <strong>تنبيه:</strong> هذا المفتاح يفتح النظام للأبد.
+            يستخدم فقط في الحالات الطارئة.
+        </div>
+        
+        <a href="/activate/" class="back-link">← العودة إلى صفحة التفعيل العادية</a>
+    </div>
+</body>
+</html>

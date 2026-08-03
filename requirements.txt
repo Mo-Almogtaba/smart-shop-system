@@ -1,0 +1,12 @@
+asgiref==3.12.1
+Django==6.0.7
+pillow==12.3.0
+sqlparse==0.5.5
+django-crispy-forms==2.1
+crispy-bootstrap5==0.7
+python-barcode==0.13.1
+reportlab==4.0.7
+openpyxl==3.1.2
+python-escpos==3.0a8
+qrcode==7.4.2
+django-import-export==3.3.6

@@ -1,0 +1,289 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إدارة المنتجات - نظام إدارة المحلات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .filters {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+    }
+    .filters select, .filters input {
+        padding: 8px 12px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+    .filters select:focus, .filters input:focus {
+        border-color: #1976d2;
+        outline: none;
+    }
+    .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .product-image {
+        width: 60px;
+        height: 60px;
+        object-fit: cover;
+        border-radius: 8px;
+        background: #f5f5f5;
+        border: 1px solid #e8e8e8;
+    }
+    .product-image-placeholder {
+        width: 60px;
+        height: 60px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        background: #f5f5f5;
+        border-radius: 8px;
+        border: 1px solid #e8e8e8;
+    }
+    .low-stock {
+        color: #ef4444;
+        font-weight: bold;
+    }
+    .in-stock {
+        color: #22c55e;
+    }
+    .pagination {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 20px;
+        flex-wrap: wrap;
+    }
+    .pagination a, .pagination span {
+        padding: 8px 16px;
+        border-radius: 6px;
+        text-decoration: none;
+        background: white;
+        border: 1px solid #e0e0e0;
+    }
+    .pagination .current {
+        background: #1976d2;
+        color: white;
+        border-color: #1976d2;
+    }
+    .pagination a:hover {
+        background: #f0f2f5;
+    }
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    .count-badge {
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 14px;
+    }
+    .barcode-badge {
+        font-size: 11px;
+        background: #f0f0f0;
+        padding: 2px 8px;
+        border-radius: 4px;
+        color: #666;
+        font-family: monospace;
+    }
+    /* ✅ تحسين عرض الصورة في الجدول */
+    .table-wrapper td {
+        vertical-align: middle;
+    }
+    @media (max-width: 768px) {
+        .filters {
+            flex-direction: column;
+        }
+        .filters select, .filters input {
+            width: 100%;
+        }
+        .toolbar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .product-image {
+            width: 40px;
+            height: 40px;
+        }
+        .product-image-placeholder {
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="page-title">
+        <span class="icon">📦</span>
+        إدارة المنتجات
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="messages {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- شريط الأدوات -->
+    <div class="toolbar">
+        <span class="count-badge">إجمالي {{ total_products }} منتج</span>
+        <div class="actions">
+            {% if user.user_type == 'admin' %}
+                <a href="/products/add/" class="btn btn-success">➕ إضافة منتج</a>
+            {% endif %}
+            <a href="/dashboard/" class="btn btn-secondary">📊 العودة للوحة</a>
+        </div>
+    </div>
+
+    <!-- الفلاتر والبحث -->
+    <form method="GET" class="filters">
+        <input type="text" name="search" placeholder="🔍 بحث بالاسم، IMEI، الرقم التسلسلي" value="{{ search }}">
+        <select name="category">
+            <option value="">جميع التصنيفات</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if category_id == cat.id|stringformat:"s" %}selected{% endif %}>
+                    {{ cat.name }}
+                </option>
+            {% endfor %}
+        </select>
+        <select name="brand">
+            <option value="">جميع الماركات</option>
+            {% for brand in brands %}
+                <option value="{{ brand.id }}" {% if brand_id == brand.id|stringformat:"s" %}selected{% endif %}>
+                    {{ brand.name }}
+                </option>
+            {% endfor %}
+        </select>
+        <select name="low_stock">
+            <option value="">جميع المنتجات</option>
+            <option value="1" {% if low_stock %}selected{% endif %}>منخفضة المخزون فقط</option>
+        </select>
+        <button type="submit">🔍 بحث</button>
+        <a href="/products/" class="btn btn-secondary btn-sm">↺ إعادة تعيين</a>
+    </form>
+
+    <!-- جدول المنتجات -->
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>الصورة</th>
+                    <th>الاسم</th>
+                    <th>الماركة</th>
+                    <th>IMEI</th>
+                    <th>الباركود</th>
+                    <th>سعر البيع</th>
+                    <th>الكمية</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <!-- ✅ عرض الصورة بشكل صحيح -->
+                            {% if product.image and product.image.url %}
+                                <img src="{{ product.image.url }}" class="product-image" alt="{{ product.name }}">
+                            {% else %}
+                                <div class="product-image-placeholder">📱</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <strong>{{ product.name }}</strong>
+                            <br>
+                            <small style="color:#888;">{{ product.model|default:'لا يوجد موديل' }}</small>
+                        </td>
+                        <td>{{ product.brand.name|default:'-' }}</td>
+                        <td>
+                            <small>{{ product.imei|default:'-' }}</small>
+                            <br>
+                            <small style="color:#888;">{{ product.serial_number|default:'' }}</small>
+                        </td>
+                        <td>
+                            {% if product.barcode_text %}
+                                <span class="barcode-badge">{{ product.barcode_text }}</span>
+                            {% else %}
+                                <span style="color:#888;font-size:12px;">-</span>
+                            {% endif %}
+                        </td>
+                        <td><strong>{{ product.selling_price|floatformat:0 }}</strong> ج.س</td>
+                        <td>
+                            <span class="{% if product.is_low_stock %}low-stock{% else %}in-stock{% endif %}">
+                                {{ product.quantity }}
+                            </span>
+                            {% if product.is_low_stock %}
+                                <span class="badge badge-danger">⚠️ منخفض</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if product.is_active %}
+                                <span class="badge badge-success">مفعل</span>
+                            {% else %}
+                                <span class="badge badge-danger">غير مفعل</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="actions">
+                                {% if user.user_type == 'admin' %}
+                                    <a href="/products/edit/{{ product.id }}/" class="btn btn-primary btn-sm">✏️ تعديل</a>
+                                    <a href="/products/stock/{{ product.id }}/" class="btn btn-warning btn-sm">📦 مخزون</a>
+                                    <a href="/products/delete/{{ product.id }}/" class="btn btn-danger btn-sm" onclick="return confirmDelete('هل أنت متأكد من حذف {{ product.name }}؟')">🗑️ حذف</a>
+                                {% else %}
+                                    <span style="color:#888;font-size:12px;">عرض فقط</span>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="10" style="text-align:center;padding:40px;color:#aaa;">
+                            📭 لا توجد منتجات
+                            {% if user.user_type == 'admin' %}
+                                <br><a href="/products/add/" class="btn btn-success" style="margin-top:10px;">➕ إضافة منتج جديد</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if products.has_other_pages %}
+        <div class="pagination">
+            {% if products.has_previous %}
+                <a href="?page={{ products.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if category_id %}&category={{ category_id }}{% endif %}{% if brand_id %}&brand={{ brand_id }}{% endif %}">← السابق</a>
+            {% endif %}
+            <span class="current">صفحة {{ products.number }} من {{ products.paginator.num_pages }}</span>
+            {% if products.has_next %}
+                <a href="?page={{ products.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if category_id %}&category={{ category_id }}{% endif %}{% if brand_id %}&brand={{ brand_id }}{% endif %}">التالي →</a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <script>
+        function confirmDelete(message) {
+            return confirm(message);
+        }
+    </script>
+{% endblock %}

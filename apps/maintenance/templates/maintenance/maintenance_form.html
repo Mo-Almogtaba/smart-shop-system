@@ -1,0 +1,222 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إضافة صيانة - نظام إدارة المحلات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .form-container {
+        max-width: 700px;
+        margin: 0 auto;
+    }
+    .form-actions {
+        display: flex;
+        gap: 15px;
+        margin-top: 20px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+    }
+    .form-group textarea {
+        min-height: 80px;
+        resize: vertical;
+    }
+    .help-text {
+        font-size: 12px;
+        color: #888;
+        margin-top: 3px;
+    }
+    .customer-info-fill {
+        background: #f0fdf4;
+        border: 1px solid #86efac;
+        padding: 10px 15px;
+        border-radius: 8px;
+        margin-bottom: 15px;
+        display: none;
+        font-size: 14px;
+        color: #166534;
+    }
+    .customer-info-fill.visible {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="page-title">
+        <span class="icon">➕</span>
+        تسجيل جهاز للصيانة
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="messages {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="form-container">
+        <form method="POST">
+            {% csrf_token %}
+
+            <!-- ============================================================
+            بيانات العميل - محسنة
+            ============================================================ -->
+            <h4 style="margin:15px 0 10px;color:#1a1a2e;">👤 بيانات العميل</h4>
+            
+            <!-- تنبيه عند اختيار عميل مسجل -->
+            <div class="customer-info-fill" id="customerInfoFill">
+                ✅ تم اختيار عميل مسجل: <span id="selectedCustomerName"></span>
+                <br>
+                <small style="color:#666;">سيتم تعبئة بيانات العميل تلقائياً</small>
+            </div>
+
+            <div class="form-group">
+                <label>اختيار عميل مسجل</label>
+                <select name="customer" class="form-control" id="customerSelect">
+                    <option value="">اختر عميلاً (اختياري)</option>
+                    {% for customer in customers %}
+                        <option value="{{ customer.id }}" 
+                                data-name="{{ customer.name }}"
+                                data-phone="{{ customer.phone }}"
+                                {% if maintenance.customer_id == customer.id %}selected{% endif %}>
+                            {{ customer.name }} - {{ customer.phone }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <div class="help-text">يمكنك اختيار عميل مسجل أو إدخال بيانات جديدة</div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>اسم العميل {% if not maintenance.customer_id %}<span class="required">*</span>{% endif %}</label>
+                    <input type="text" name="customer_name" class="form-control" 
+                           id="customerNameInput"
+                           {% if not maintenance.customer_id %}required{% endif %}
+                           value="{{ maintenance.customer_name|default:'' }}" 
+                           placeholder="أدخل اسم العميل">
+                </div>
+                <div class="form-group">
+                    <label>رقم الهاتف {% if not maintenance.customer_id %}<span class="required">*</span>{% endif %}</label>
+                    <input type="text" name="customer_phone" class="form-control"
+                           id="customerPhoneInput"
+                           {% if not maintenance.customer_id %}required{% endif %}
+                           value="{{ maintenance.customer_phone|default:'' }}"
+                           placeholder="أدخل رقم الهاتف">
+                </div>
+            </div>
+
+            <!-- ============================================================
+            معلومات الجهاز
+            ============================================================ -->
+            <h4 style="margin:15px 0 10px;color:#1a1a2e;">📱 معلومات الجهاز</h4>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>نوع الجهاز <span class="required">*</span></label>
+                    <input type="text" name="device_name" class="form-control" required value="{{ maintenance.device_name|default:'' }}" placeholder="مثال: iPhone 15, Galaxy S24">
+                </div>
+                <div class="form-group">
+                    <label>الموديل</label>
+                    <input type="text" name="device_model" class="form-control" value="{{ maintenance.device_model|default:'' }}">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>IMEI</label>
+                    <input type="text" name="device_imei" class="form-control" value="{{ maintenance.device_imei|default:'' }}" placeholder="15 رقم">
+                </div>
+                <div class="form-group">
+                    <label>الرقم التسلسلي</label>
+                    <input type="text" name="device_serial" class="form-control" value="{{ maintenance.device_serial|default:'' }}">
+                </div>
+            </div>
+
+            <!-- ============================================================
+            وصف العطل
+            ============================================================ -->
+            <h4 style="margin:15px 0 10px;color:#1a1a2e;">🔧 معلومات العطل</h4>
+
+            <div class="form-group">
+                <label>وصف العطل <span class="required">*</span></label>
+                <textarea name="issue_description" class="form-control" required>{{ maintenance.issue_description|default:'' }}</textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>التكلفة التقديرية (ج.س)</label>
+                    <input type="number" name="estimated_cost" class="form-control" step="0.01" value="{{ maintenance.estimated_cost|default:0 }}">
+                </div>
+                <div class="form-group">
+                    <label>الفني المسؤول (اختياري)</label>
+                    <select name="assigned_to" class="form-control">
+                        <option value="">اختر فني</option>
+                        {% for user in users %}
+                            <option value="{{ user.id }}" {% if maintenance.assigned_to_id == user.id %}selected{% endif %}>
+                                {{ user.get_full_name|default:user.username }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>ملاحظات</label>
+                <textarea name="notes" class="form-control">{{ maintenance.notes|default:'' }}</textarea>
+            </div>
+
+            <div class="form-actions">
+                <a href="/maintenance/" class="btn btn-secondary">❌ إلغاء</a>
+                <button type="submit" class="btn btn-success">💾 تسجيل الصيانة</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- ============================================================
+    JavaScript لتعبيئة بيانات العميل تلقائياً
+    ============================================================ -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const customerSelect = document.getElementById('customerSelect');
+            const nameInput = document.getElementById('customerNameInput');
+            const phoneInput = document.getElementById('customerPhoneInput');
+            const infoFill = document.getElementById('customerInfoFill');
+            const selectedNameSpan = document.getElementById('selectedCustomerName');
+
+            // إذا كان هناك عميل محدد مسبقاً (في حالة التعديل)
+            if (customerSelect.value) {
+                const selectedOption = customerSelect.options[customerSelect.selectedIndex];
+                if (selectedOption.dataset.name) {
+                    nameInput.value = selectedOption.dataset.name;
+                    phoneInput.value = selectedOption.dataset.phone;
+                    nameInput.removeAttribute('required');
+                    phoneInput.removeAttribute('required');
+                    selectedNameSpan.textContent = selectedOption.dataset.name;
+                    infoFill.classList.add('visible');
+                }
+            }
+
+            customerSelect.addEventListener('change', function() {
+                const selectedOption = this.options[this.selectedIndex];
+                
+                if (this.value && selectedOption.dataset.name) {
+                    // تم اختيار عميل مسجل
+                    nameInput.value = selectedOption.dataset.name;
+                    phoneInput.value = selectedOption.dataset.phone;
+                    nameInput.removeAttribute('required');
+                    phoneInput.removeAttribute('required');
+                    selectedNameSpan.textContent = selectedOption.dataset.name;
+                    infoFill.classList.add('visible');
+                } else {
+                    // تم اختيار "اختر عميلاً"
+                    nameInput.value = '';
+                    phoneInput.value = '';
+                    nameInput.setAttribute('required', 'required');
+                    phoneInput.setAttribute('required', 'required');
+                    infoFill.classList.remove('visible');
+                }
+            });
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,213 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}إدارة العملاء - نظام إدارة المحلات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    .count-badge {
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 14px;
+    }
+    .search-box {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .search-box input {
+        padding: 8px 14px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        min-width: 200px;
+    }
+    .search-box input:focus {
+        border-color: #1976d2;
+        outline: none;
+    }
+    .search-box button {
+        padding: 8px 20px;
+        background: #1976d2;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+    }
+    .search-box a {
+        padding: 8px 15px;
+        background: #6b7280;
+        color: white;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 14px;
+    }
+    .debt-badge {
+        background: #fef3c7;
+        color: #92400e;
+        padding: 2px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    .pagination {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 20px;
+        flex-wrap: wrap;
+    }
+    .pagination a, .pagination span {
+        padding: 8px 16px;
+        border-radius: 6px;
+        text-decoration: none;
+        background: white;
+        border: 1px solid #e0e0e0;
+    }
+    .pagination .current {
+        background: #1976d2;
+        color: white;
+        border-color: #1976d2;
+    }
+    .pagination a:hover {
+        background: #f0f2f5;
+    }
+    .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    @media (max-width: 768px) {
+        .toolbar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .search-box {
+            flex-direction: column;
+        }
+        .search-box input {
+            min-width: auto;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="page-title">
+        <span class="icon">👤</span>
+        إدارة العملاء
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="messages {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="toolbar">
+        <span class="count-badge">إجمالي {{ total_customers }} عميل</span>
+        <div class="actions">
+            {% if user.user_type == 'admin' %}
+                <a href="/customers/add/" class="btn btn-success">➕ إضافة عميل</a>
+            {% endif %}
+            <a href="/dashboard/" class="btn btn-secondary">📊 العودة للوحة</a>
+        </div>
+    </div>
+
+    <form method="GET" class="search-box">
+        <input type="text" name="search" placeholder="🔍 بحث بالاسم أو الهاتف" value="{{ search }}">
+        <label style="display:flex;align-items:center;gap:5px;font-size:14px;">
+            <input type="checkbox" name="debtors" value="1" {% if show_debtors %}checked{% endif %}>
+            عرض العملاء المدينين فقط
+        </label>
+        <button type="submit">🔍 بحث</button>
+        <a href="/customers/">↺ إعادة تعيين</a>
+    </form>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>الاسم</th>
+                    <th>الهاتف</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>المشتريات</th>
+                    <th>المستحق</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in customers %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>
+                            <strong>{{ customer.name }}</strong>
+                            {% if customer.outstanding_debt > 0 %}
+                                <span class="debt-badge">💰 مدين</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ customer.phone }}</td>
+                        <td>{{ customer.email|default:'-' }}</td>
+                        <td>{{ customer.total_purchases }}</td>
+                        <td>
+                            {% if customer.outstanding_debt > 0 %}
+                                <span style="color:#ef4444;font-weight:bold;">
+                                    {{ customer.outstanding_debt|floatformat:0 }} ج.س
+                                </span>
+                            {% else %}
+                                <span style="color:#22c55e;">✅</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="actions">
+                                <a href="/customers/detail/{{ customer.id }}/" class="btn btn-info btn-sm" style="background:#0ea5e9;color:white;">👁️ عرض</a>
+                                {% if user.user_type == 'admin' %}
+                                    <a href="/customers/edit/{{ customer.id }}/" class="btn btn-primary btn-sm">✏️ تعديل</a>
+                                    <a href="/customers/delete/{{ customer.id }}/" class="btn btn-danger btn-sm" onclick="return confirmDelete()">🗑️ حذف</a>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="7" style="text-align:center;padding:40px;color:#aaa;">
+                            📭 لا يوجد عملاء
+                            {% if user.user_type == 'admin' %}
+                                <br><a href="/customers/add/" class="btn btn-success" style="margin-top:10px;">➕ إضافة عميل جديد</a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if customers.has_other_pages %}
+        <div class="pagination">
+            {% if customers.has_previous %}
+                <a href="?page={{ customers.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if show_debtors %}&debtors=1{% endif %}">← السابق</a>
+            {% endif %}
+            <span class="current">صفحة {{ customers.number }} من {{ customers.paginator.num_pages }}</span>
+            {% if customers.has_next %}
+                <a href="?page={{ customers.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if show_debtors %}&debtors=1{% endif %}">التالي →</a>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    <script>
+        function confirmDelete() {
+            return confirm('هل أنت متأكد من حذف هذا العميل؟');
+        }
+    </script>
+{% endblock %}

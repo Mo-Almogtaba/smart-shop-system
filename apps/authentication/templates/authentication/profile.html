@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الملف الشخصي - نظام إدارة المحلات</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+            background: #f0f2f5;
+            direction: rtl;
+            padding: 20px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 50px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a1a2e;
+            margin-bottom: 30px;
+            text-align: center;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #f5f5f5;
+        }
+        .info-row .label {
+            font-weight: bold;
+            color: #666;
+        }
+        .info-row .value {
+            color: #1a1a2e;
+        }
+        .badge {
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+        .badge-admin {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .badge-cashier {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .btn {
+            display: inline-block;
+            padding: 10px 25px;
+            border-radius: 8px;
+            text-decoration: none;
+            margin-top: 20px;
+        }
+        .btn-primary {
+            background: #1976d2;
+            color: white;
+        }
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+        }
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        .btn:hover {
+            opacity: 0.9;
+        }
+        .actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 25px;
+            padding-top: 25px;
+            border-top: 2px solid #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="title">👤 الملف الشخصي</div>
+
+        <div class="info-row">
+            <span class="label">👤 اسم المستخدم</span>
+            <span class="value">{{ user.username }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="label">📛 الاسم الكامل</span>
+            <span class="value">{{ user.get_full_name|default:'غير محدد' }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="label">📧 البريد الإلكتروني</span>
+            <span class="value">{{ user.email|default:'غير محدد' }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="label">📞 رقم الهاتف</span>
+            <span class="value">{{ user.phone|default:'غير محدد' }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="label">👔 نوع المستخدم</span>
+            <span class="value">
+                <span class="badge {% if user.user_type == 'admin' %}badge-admin{% else %}badge-cashier{% endif %}">
+                    {% if user.user_type == 'admin' %}أدمن{% else %}كاشير{% endif %}
+                </span>
+            </span>
+        </div>
+
+        <div class="info-row">
+            <span class="label">📅 تاريخ الانضمام</span>
+            <span class="value">{{ user.date_joined|date:'Y-m-d H:i' }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="label">🕐 آخر تسجيل دخول</span>
+            <span class="value">{{ user.last_login|date:'Y-m-d H:i'|default:'لم يسجل دخول بعد' }}</span>
+        </div>
+
+        <div class="info-row">
+            <span class="label">🔓 الحالة</span>
+            <span class="value">
+                {% if user.is_active_user %}
+                    <span style="color:#22c55e;">✅ مفعل</span>
+                {% else %}
+                    <span style="color:#ef4444;">❌ غير مفعل</span>
+                {% endif %}
+            </span>
+        </div>
+
+        <div class="actions">
+            <a href="/profile/change-password/" class="btn btn-primary">🔑 تغيير كلمة المرور</a>
+            <a href="/dashboard/" class="btn btn-secondary">📊 لوحة التحكم</a>
+            <a href="/logout/" class="btn btn-danger">🚪 تسجيل الخروج</a>
+        </div>
+    </div>
+</body>
+</html>

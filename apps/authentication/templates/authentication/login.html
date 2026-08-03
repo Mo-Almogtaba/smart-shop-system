@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تسجيل الدخول - نظام إدارة المحلات</title>
+    <style>
+        /* ============================================================
+           الأنماط العامة
+           ============================================================ */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @font-face {
+            font-family: 'Tahoma';
+            src: local('Tahoma');
+        }
+
+        body {
+            font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            direction: rtl;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            padding: 50px 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            max-width: 420px;
+            width: 100%;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 64px;
+            margin-bottom: 5px;
+        }
+
+        .title {
+            font-size: 26px;
+            font-weight: bold;
+            color: #1a1a2e;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 14px;
+            margin-bottom: 30px;
+        }
+
+        .version {
+            font-size: 11px;
+            color: #bbb;
+            margin-top: -20px;
+            margin-bottom: 20px;
+        }
+
+        /* ============================================================
+           نموذج تسجيل الدخول
+           ============================================================ */
+        .form-group {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+            margin-bottom: 6px;
+        }
+
+        .form-group label .required {
+            color: #e74c3c;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            background: #fafafa;
+            direction: ltr;
+        }
+
+        .form-group input:focus {
+            border-color: #667eea;
+            outline: none;
+            background: white;
+            box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.15);
+        }
+
+        .form-group input::placeholder {
+            color: #bbb;
+            direction: rtl;
+        }
+
+        /* ============================================================
+           الأزرار
+           ============================================================ */
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ============================================================
+           الرسائل
+           ============================================================ */
+        .messages {
+            margin-bottom: 20px;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-size: 14px;
+            text-align: right;
+        }
+
+        .messages.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+
+        .messages.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+
+        .messages.warning {
+            background: #fff3e0;
+            color: #e65100;
+            border: 1px solid #ffcc80;
+        }
+
+        .messages.info {
+            background: #e3f2fd;
+            color: #0d47a1;
+            border: 1px solid #90caf9;
+        }
+
+        /* ============================================================
+           معلومات إضافية
+           ============================================================ */
+        .footer-info {
+            margin-top: 25px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .footer-info span {
+            display: block;
+            margin-top: 3px;
+        }
+
+        .footer-info .system-name {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        /* ============================================================
+           حالة الترخيص (إذا كان هناك ترخيص)
+           ============================================================ */
+        .license-status {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* ============================================================
+           التجاوب مع الشاشات الصغيرة
+           ============================================================ */
+        @media (max-width: 480px) {
+            .container {
+                padding: 30px 20px;
+            }
+            .logo {
+                font-size: 48px;
+            }
+            .title {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- الشعار -->
+        <div class="logo">🏪</div>
+        <div class="title">نظام إدارة المحلات</div>
+        <div class="subtitle">سجل الدخول للوصول إلى لوحة التحكم</div>
+        <div class="version">الإصدار 1.0.0 | يعمل بدون إنترنت</div>
+
+        <!-- عرض الرسائل -->
+        {% if messages %}
+            {% for message in messages %}
+                <div class="messages {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- نموذج تسجيل الدخول -->
+        <form method="POST" id="loginForm">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label>اسم المستخدم <span class="required">*</span></label>
+                <input
+                    type="text"
+                    name="username"
+                    placeholder="أدخل اسم المستخدم"
+                    required
+                    autofocus
+                    value="{{ request.POST.username }}"
+                    id="username"
+                >
+            </div>
+
+            <div class="form-group">
+                <label>كلمة المرور <span class="required">*</span></label>
+                <input
+                    type="password"
+                    name="password"
+                    placeholder="أدخل كلمة المرور"
+                    required
+                    id="password"
+                >
+            </div>
+
+            <button type="submit" class="btn" id="loginBtn">
+                🔑 تسجيل الدخول
+            </button>
+        </form>
+
+        <!-- معلومات إضافية -->
+        <div class="footer-info">
+            <span><span class="system-name">نظام إدارة محلات الأجهزة الذكية</span></span>
+            <span>جميع الحقوق محفوظة © 2025</span>
+        </div>
+
+        <!-- حالة الترخيص (اختياري) -->
+        <div class="license-status" id="licenseStatus">
+            🔒 النظام مرخص
+        </div>
+    </div>
+
+    <script>
+        // منع إرسال النموذج أكثر من مرة
+        document.getElementById('loginForm').addEventListener('submit', function() {
+            const btn = document.getElementById('loginBtn');
+            btn.disabled = true;
+            btn.textContent = '⏳ جاري التحقق...';
+        });
+
+        // التحقق من حالة الترخيص (اختياري)
+        fetch('/check-status/')
+            .then(response => response.json())
+            .then(data => {
+                if (data.is_active) {
+                    document.getElementById('licenseStatus').innerHTML = '✅ ' + data.customer_name + ' | ينتهي: ' + data.expiry_date;
+                }
+            })
+            .catch(() => {
+                document.getElementById('licenseStatus').innerHTML = '⚠️ لا يمكن التحقق من الترخيص';
+            });
+    </script>
+</body>
+</html>

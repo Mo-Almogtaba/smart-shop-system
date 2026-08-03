@@ -1,0 +1,883 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}قائمة الفواتير - نظام إدارة المحلات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        margin-bottom: 20px;
+    }
+    .count-badge {
+        background: #667eea;
+        color: white;
+        padding: 5px 15px;
+        border-radius: 20px;
+        font-size: 14px;
+    }
+    .search-box {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+    .search-box input,
+    .search-box select {
+        padding: 8px 14px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 14px;
+    }
+    .search-box input:focus,
+    .search-box select:focus {
+        border-color: #1976d2;
+        outline: none;
+    }
+    .search-box button {
+        padding: 8px 20px;
+        background: #1976d2;
+        color: white;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+    }
+    .search-box a {
+        padding: 8px 15px;
+        background: #6b7280;
+        color: white;
+        border-radius: 6px;
+        text-decoration: none;
+        font-size: 14px;
+    }
+    .actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .payment-status-badge {
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+    .payment-status-badge.paid {
+        background: #dcfce7;
+        color: #166534;
+    }
+    .payment-status-badge.partial {
+        background: #fef3c7;
+        color: #92400e;
+    }
+    .payment-status-badge.unpaid {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+    .btn-pay {
+        background: #22c55e;
+        color: white;
+        border: none;
+        padding: 4px 12px;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 12px;
+    }
+    .btn-pay:hover {
+        background: #16a34a;
+    }
+
+    /* ============================================================
+       مودال إكمال الدفع
+       ============================================================ */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(4px);
+        z-index: 9999;
+        justify-content: center;
+        align-items: center;
+        animation: fadeIn 0.3s ease;
+    }
+    .modal-overlay.active {
+        display: flex;
+    }
+
+    .modal-box {
+        background: white;
+        border-radius: 16px;
+        padding: 30px;
+        max-width: 450px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: slideUp 0.3s ease;
+        direction: rtl;
+    }
+
+    .modal-box .modal-title {
+        font-size: 22px;
+        font-weight: bold;
+        color: #1a1a2e;
+        text-align: center;
+        margin-bottom: 8px;
+    }
+    .modal-box .modal-subtitle {
+        font-size: 14px;
+        color: #888;
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    .modal-box .modal-info {
+        background: #f8f9fa;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+        text-align: center;
+    }
+    .modal-box .modal-info .label {
+        font-size: 13px;
+        color: #888;
+    }
+    .modal-box .modal-info .amount {
+        font-size: 28px;
+        font-weight: bold;
+        color: #ef4444;
+    }
+    .modal-box .form-group {
+        margin-bottom: 15px;
+    }
+    .modal-box .form-group label {
+        display: block;
+        font-weight: bold;
+        color: #333;
+        font-size: 14px;
+        margin-bottom: 5px;
+    }
+    .modal-box .form-group input {
+        width: 100%;
+        padding: 10px 14px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: border-color 0.3s;
+        text-align: center;
+        direction: ltr;
+    }
+    .modal-box .form-group input:focus {
+        border-color: #667eea;
+        outline: none;
+    }
+
+    .modal-box .modal-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 20px;
+        justify-content: center;
+        flex-wrap: wrap;
+    }
+    .modal-box .modal-actions .btn {
+        padding: 10px 30px;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        cursor: pointer;
+        transition: all 0.25s;
+        min-width: 100px;
+    }
+    .modal-box .modal-actions .btn-confirm {
+        background: #22c55e;
+        color: white;
+    }
+    .modal-box .modal-actions .btn-confirm:hover {
+        background: #16a34a;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(34, 197, 94, 0.4);
+    }
+    .modal-box .modal-actions .btn-cancel {
+        background: #6b7280;
+        color: white;
+    }
+    .modal-box .modal-actions .btn-cancel:hover {
+        background: #4b5563;
+        transform: translateY(-2px);
+    }
+
+    .modal-box .error-message {
+        background: #fee2e2;
+        color: #991b1b;
+        padding: 10px;
+        border-radius: 8px;
+        font-size: 14px;
+        display: none;
+        margin-bottom: 15px;
+        border: 1px solid #fca5a5;
+    }
+    .modal-box .error-message.visible {
+        display: block;
+    }
+    .modal-box .success-message {
+        background: #dcfce7;
+        color: #166534;
+        padding: 10px;
+        border-radius: 8px;
+        font-size: 14px;
+        display: none;
+        margin-bottom: 15px;
+        border: 1px solid #86efac;
+        text-align: center;
+    }
+    .modal-box .success-message.visible {
+        display: block;
+    }
+
+    /* ============================================================
+       مودال المشاركة المخصص - أنيق ومتجاوب
+       ============================================================ */
+    .share-modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(4px);
+        z-index: 99999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        animation: fadeIn 0.3s ease;
+    }
+    .share-modal-box {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        max-width: 420px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: slideUp 0.3s ease;
+        direction: rtl;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .share-modal-box .share-title {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    .share-modal-box .share-title .share-icon {
+        font-size: 32px;
+    }
+    .share-modal-box .share-title .share-text {
+        font-size: 20px;
+        font-weight: bold;
+        color: #1a1a2e;
+        margin-top: 5px;
+    }
+    .share-modal-box .share-title .share-sub {
+        font-size: 13px;
+        color: #888;
+    }
+    .share-modal-box .share-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+    }
+    .share-modal-box .share-grid .share-btn {
+        border: none;
+        border-radius: 12px;
+        padding: 14px 8px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: bold;
+        transition: all 0.25s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        color: white;
+        text-align: center;
+    }
+    .share-modal-box .share-grid .share-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    }
+    .share-modal-box .share-grid .share-btn:active {
+        transform: scale(0.95);
+    }
+    .share-modal-box .share-grid .share-btn .btn-icon {
+        font-size: 28px;
+    }
+    .share-modal-box .share-grid .share-btn .btn-label {
+        font-size: 11px;
+    }
+    .share-modal-box .share-grid .share-btn.whatsapp {
+        background: #25D366;
+    }
+    .share-modal-box .share-grid .share-btn.copy {
+        background: #667eea;
+    }
+    .share-modal-box .share-grid .share-btn.email {
+        background: #ea4335;
+    }
+    .share-modal-box .share-grid .share-btn.sms {
+        background: #34b7f1;
+    }
+    .share-modal-box .share-grid .share-btn.print {
+        background: #6b7280;
+    }
+    .share-modal-box .share-grid .share-btn.close-btn {
+        background: #ef4444;
+    }
+    .share-modal-box .share-grid .share-btn.pdf {
+        background: #dc2626;
+    }
+    .share-modal-box .share-grid .share-btn.excel {
+        background: #22c55e;
+    }
+
+    /* ============================================================
+       إشعارات (Toast) - محسنة
+       ============================================================ */
+    .toast-message {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: white;
+        padding: 14px 28px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: bold;
+        z-index: 999999;
+        box-shadow: 0 6px 25px rgba(0, 0, 0, 0.25);
+        animation: slideUp 0.4s ease;
+        max-width: 90%;
+        text-align: center;
+        direction: rtl;
+    }
+    .toast-message.success {
+        background: #22c55e;
+    }
+    .toast-message.error {
+        background: #ef4444;
+    }
+    .toast-message.warning {
+        background: #f59e0b;
+    }
+    .toast-message.info {
+        background: #667eea;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (max-width: 768px) {
+        .toolbar {
+            flex-direction: column;
+            align-items: stretch;
+        }
+        .search-box {
+            flex-direction: column;
+        }
+        .modal-box {
+            padding: 20px;
+        }
+        .modal-box .modal-title {
+            font-size: 18px;
+        }
+        .modal-box .modal-info .amount {
+            font-size: 22px;
+        }
+        .modal-box .modal-actions .btn {
+            padding: 8px 20px;
+            font-size: 14px;
+            min-width: 80px;
+        }
+        .share-modal-box .share-grid {
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+        .share-modal-box .share-grid .share-btn {
+            padding: 10px 6px;
+            font-size: 11px;
+        }
+        .share-modal-box .share-grid .share-btn .btn-icon {
+            font-size: 22px;
+        }
+        .share-modal-box .share-grid .share-btn .btn-label {
+            font-size: 10px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .share-modal-box .share-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .share-modal-box {
+            padding: 18px;
+        }
+        .share-modal-box .share-title .share-text {
+            font-size: 17px;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="page-title">
+        <span class="icon">📋</span>
+        قائمة الفواتير
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="messages {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="toolbar">
+        <span class="count-badge">إجمالي {{ total_invoices }} فاتورة</span>
+        <div class="actions">
+            <a href="/pos/" class="btn btn-success">🛒 فاتورة جديدة</a>
+            <a href="/dashboard/" class="btn btn-secondary">📊 العودة للوحة</a>
+        </div>
+    </div>
+
+    <form method="GET" class="search-box">
+        <input type="text" name="search" placeholder="🔍 بحث برقم الفاتورة أو اسم العميل" value="{{ search }}">
+        <select name="status">
+            <option value="">جميع الفواتير</option>
+            <option value="paid" {% if status == 'paid' %}selected{% endif %}>✅ مدفوع</option>
+            <option value="partial" {% if status == 'partial' %}selected{% endif %}>🟡 مدفوع جزئياً</option>
+            <option value="unpaid" {% if status == 'unpaid' %}selected{% endif %}>🔴 غير مدفوع</option>
+        </select>
+        <button type="submit">🔍 بحث</button>
+        <a href="/sales/invoices/">↺ إعادة تعيين</a>
+    </form>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>رقم الفاتورة</th>
+                    <th>العميل</th>
+                    <th>الكاشير</th>
+                    <th>التاريخ</th>
+                    <th>المجموع</th>
+                    <th>المدفوع</th>
+                    <th>المتبقي</th>
+                    <th>الحالة</th>
+                    <th>الإجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for invoice in invoices %}
+                    <tr>
+                        <td>{{ forloop.counter }}</td>
+                        <td>#{{ invoice.invoice_number }}</td>
+                        <td>{{ invoice.customer.name|default:'عميل عادي' }}</td>
+                        <td>{{ invoice.cashier.get_full_name|default:invoice.cashier.username }}</td>
+                        <td>{{ invoice.created_at|date:'Y-m-d' }}</td>
+                        <td>{{ invoice.total_amount|floatformat:0 }} ج.س</td>
+                        <td>{{ invoice.paid_amount|floatformat:0 }} ج.س</td>
+                        <td>
+                            {% if invoice.remaining_amount > 0 %}
+                                <span style="color:#ef4444; font-weight:bold;">
+                                    {{ invoice.remaining_amount|floatformat:0 }} ج.س
+                                </span>
+                            {% else %}
+                                <span style="color:#22c55e;">✅</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="payment-status-badge {{ invoice.payment_status }}">
+                                {{ invoice.get_payment_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                                <a href="/sales/invoice/{{ invoice.id }}/" class="btn btn-info btn-sm"
+                                   style="background:#0ea5e9;color:white;padding:4px 10px;border-radius:4px;text-decoration:none;font-size:12px;">
+                                    👁️
+                                </a>
+                                <a href="/sales/invoice/print/{{ invoice.id }}/" target="_blank"
+                                   class="btn btn-primary btn-sm"
+                                   style="background:#1976d2;color:white;padding:4px 10px;border-radius:4px;text-decoration:none;font-size:12px;">
+                                    🖨️
+                                </a>
+                                <button onclick="shareInvoiceFromList(
+                                    '{{ invoice.invoice_number|escapejs }}',
+                                    '{{ invoice.customer.name|default:"عميل عادي"|escapejs }}',
+                                    '{{ invoice.total_amount|floatformat:0 }}',
+                                    '{{ invoice.paid_amount|floatformat:0 }}',
+                                    '{{ invoice.remaining_amount|floatformat:0 }}',
+                                    '{{ invoice.created_at|date:"Y-m-d H:i"|escapejs }}',
+                                    {{ invoice.id }}
+                                )" class="btn btn-sm"
+                                style="background:#8b5cf6;color:white;padding:4px 10px;border-radius:4px;border:none;cursor:pointer;font-size:12px;">
+                                    📤
+                                </button>
+                                {% if invoice.payment_status != 'paid' %}
+                                    <button onclick="openPayModal({{ invoice.id }}, {{ invoice.remaining_amount|floatformat:0 }})" class="btn-pay">
+                                        💰
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="10" style="text-align:center;padding:40px;color:#aaa;">
+                            📭 لا توجد فواتير
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- مودال إكمال الدفع -->
+    <div class="modal-overlay" id="payModal">
+        <div class="modal-box">
+            <div class="modal-title">💰 إكمال الدفع</div>
+            <div class="modal-subtitle">أدخل المبلغ الذي تريد دفعه الآن</div>
+            <div class="modal-info">
+                <div class="label">المبلغ المتبقي</div>
+                <div class="amount" id="modalRemainingAmount">0 ج.س</div>
+            </div>
+            <div class="error-message" id="modalError">⚠️ المبلغ يجب أن يكون أكبر من صفر ولا يتجاوز المتبقي</div>
+            <div class="success-message" id="modalSuccess">✅ تم الدفع بنجاح</div>
+            <div class="form-group">
+                <label>المبلغ المدفوع الآن (ج.س)</label>
+                <input type="number" id="modalPayAmount" placeholder="أدخل المبلغ" min="1" step="0.01" autofocus>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-cancel" onclick="closePayModal()">❌ إلغاء</button>
+                <button class="btn btn-confirm" onclick="confirmPay()">✅ تأكيد الدفع</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // مودال إكمال الدفع
+        // ============================================================
+        let currentInvoiceId = null;
+        let currentRemaining = 0;
+
+        function openPayModal(invoiceId, remainingAmount) {
+            currentInvoiceId = invoiceId;
+            currentRemaining = remainingAmount;
+
+            document.getElementById('modalRemainingAmount').textContent = remainingAmount.toFixed(0) + ' ج.س';
+            document.getElementById('modalPayAmount').value = remainingAmount.toFixed(0);
+            document.getElementById('modalError').classList.remove('visible');
+            document.getElementById('modalSuccess').classList.remove('visible');
+
+            document.getElementById('payModal').classList.add('active');
+
+            setTimeout(function() {
+                document.getElementById('modalPayAmount').focus();
+                document.getElementById('modalPayAmount').select();
+            }, 100);
+        }
+
+        function closePayModal() {
+            document.getElementById('payModal').classList.remove('active');
+            currentInvoiceId = null;
+            currentRemaining = 0;
+        }
+
+        function confirmPay() {
+            var amountInput = document.getElementById('modalPayAmount');
+            var amount = parseFloat(amountInput.value);
+            var errorEl = document.getElementById('modalError');
+            var successEl = document.getElementById('modalSuccess');
+
+            errorEl.classList.remove('visible');
+            successEl.classList.remove('visible');
+
+            if (isNaN(amount) || amount <= 0) {
+                errorEl.textContent = '⚠️ الرجاء إدخال مبلغ صحيح أكبر من صفر';
+                errorEl.classList.add('visible');
+                amountInput.focus();
+                return;
+            }
+
+            if (amount > currentRemaining) {
+                errorEl.textContent = '⚠️ المبلغ المدفوع (' + amount.toFixed(0) + ') أكبر من المتبقي (' + currentRemaining
+                    .toFixed(0) + ')';
+                errorEl.classList.add('visible');
+                amountInput.focus();
+                return;
+            }
+
+            var confirmBtn = document.querySelector('.btn-confirm');
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = '⏳ جاري...';
+
+            fetch('/sales/invoice/pay/' + currentInvoiceId + '/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ amount: amount })
+            })
+                .then(function(response) { return response.json(); })
+                .then(function(data) {
+                    confirmBtn.disabled = false;
+                    confirmBtn.textContent = '✅ تأكيد الدفع';
+
+                    if (data.status === 'success') {
+                        successEl.textContent = '✅ ' + data.message;
+                        successEl.classList.add('visible');
+                        amountInput.disabled = true;
+                        confirmBtn.disabled = true;
+
+                        setTimeout(function() {
+                            closePayModal();
+                            location.reload();
+                        }, 2000);
+                    } else {
+                        errorEl.textContent = '❌ ' + data.message;
+                        errorEl.classList.add('visible');
+                    }
+                })
+                .catch(function(error) {
+                    confirmBtn.disabled = false;
+                    confirmBtn.textContent = '✅ تأكيد الدفع';
+                    errorEl.textContent = '❌ حدث خطأ في الاتصال بالخادم';
+                    errorEl.classList.add('visible');
+                    console.error(error);
+                });
+        }
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closePayModal();
+            }
+        });
+
+        document.getElementById('payModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closePayModal();
+            }
+        });
+
+        document.getElementById('modalPayAmount').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                confirmPay();
+            }
+        });
+
+        // ============================================================
+        // مشاركة الفاتورة من القائمة - مودال أنيق
+        // ============================================================
+        function shareInvoiceFromList(number, customer, total, paid, remaining, date, invoiceId) {
+            var shareText =
+                '🛍️ فاتورة شراء - نظام إدارة المحلات\n\n' +
+                '📋 رقم الفاتورة: #' + number + '\n' +
+                '👤 العميل: ' + customer + '\n' +
+                '📅 التاريخ: ' + date + '\n\n' +
+                '💰 المجموع: ' + total + ' ج.س\n' +
+                '💳 المدفوع: ' + paid + ' ج.س\n' +
+                '🔄 المتبقي: ' + remaining + ' ج.س\n\n' +
+                'شكراً لثقتكم بنا 🌟';
+
+            // إذا كان المتصفح يدعم Web Share API
+            if (navigator.share) {
+                navigator.share({
+                    title: 'فاتورة #' + number,
+                    text: shareText,
+                })
+                    .then(function() { console.log('تمت المشاركة'); })
+                    .catch(function(error) {
+                        if (error.name !== 'AbortError') {
+                            showShareModal(shareText, number, invoiceId);
+                        }
+                    });
+            } else {
+                showShareModal(shareText, number, invoiceId);
+            }
+        }
+
+        // ============================================================
+        // عرض مودال المشاركة المخصص - أنيق
+        // ============================================================
+        function showShareModal(text, invoiceNumber, invoiceId) {
+            // إزالة المودال السابق إن وجد
+            var existingModal = document.getElementById('shareModalContainer');
+            if (existingModal) {
+                existingModal.remove();
+            }
+
+            var encodedText = encodeURIComponent(text);
+            var safeText = text.replace(/'/g, "\\'");
+
+            var modalHTML =
+                '<div class="share-modal-overlay" id="shareModalContainer">' +
+                '    <div class="share-modal-box">' +
+                '        <div class="share-title">' +
+                '            <div class="share-icon">📤</div>' +
+                '            <div class="share-text">مشاركة الفاتورة</div>' +
+                '            <div class="share-sub">اختر طريقة المشاركة المتاحة</div>' +
+                '        </div>' +
+                '        <div class="share-grid">' +
+                '            <button class="share-btn whatsapp" onclick="shareVia(\'whatsapp\', \'' + encodedText + '\')">' +
+                '                <span class="btn-icon">📱</span>' +
+                '                <span class="btn-label">واتساب</span>' +
+                '            </button>' +
+                '            <button class="share-btn copy" onclick="copyShareText(\'' + safeText + '\')">' +
+                '                <span class="btn-icon">📋</span>' +
+                '                <span class="btn-label">نسخ النص</span>' +
+                '            </button>' +
+                '            <button class="share-btn email" onclick="shareVia(\'email\', \'' + encodedText + '\')">' +
+                '                <span class="btn-icon">✉️</span>' +
+                '                <span class="btn-label">إيميل</span>' +
+                '            </button>' +
+                '            <button class="share-btn sms" onclick="shareVia(\'sms\', \'' + encodedText + '\')">' +
+                '                <span class="btn-icon">💬</span>' +
+                '                <span class="btn-label">رسالة</span>' +
+                '            </button>' +
+                '            <button class="share-btn pdf" onclick="shareVia(\'pdf\', ' + invoiceId + ')">' +
+                '                <span class="btn-icon">📄</span>' +
+                '                <span class="btn-label">PDF</span>' +
+                '            </button>' +
+                '            <button class="share-btn print" onclick="window.print()">' +
+                '                <span class="btn-icon">🖨️</span>' +
+                '                <span class="btn-label">طباعة</span>' +
+                '            </button>' +
+                '            <button class="share-btn close-btn" onclick="closeShareModal()" style="grid-column: span 2;">' +
+                '                <span class="btn-icon">✕</span>' +
+                '                <span class="btn-label">إغلاق</span>' +
+                '            </button>' +
+                '        </div>' +
+                '    </div>' +
+                '</div>';
+
+            document.body.insertAdjacentHTML('beforeend', modalHTML);
+
+            // إغلاق بالضغط خارج المودال
+            document.getElementById('shareModalContainer').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeShareModal();
+                }
+            });
+
+            // إغلاق بالضغط على ESC
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    closeShareModal();
+                }
+            });
+        }
+
+        function closeShareModal() {
+            var modal = document.getElementById('shareModalContainer');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        // ============================================================
+        // دوال المشاركة
+        // ============================================================
+        function shareVia(type, data) {
+            if (type === 'whatsapp') {
+                window.open('https://wa.me/?text=' + data, '_blank');
+            } else if (type === 'email') {
+                window.open('mailto:?subject=' + encodeURIComponent('فاتورة شراء') + '&body=' + data, '_blank');
+            } else if (type === 'sms') {
+                window.open('sms:?body=' + data, '_blank');
+            } else if (type === 'pdf') {
+                window.open('/sales/invoice/pdf/' + data + '/', '_blank');
+            }
+            closeShareModal();
+        }
+
+        function copyShareText(text) {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text)
+                    .then(function() {
+                        showToast('✅ تم نسخ النص إلى الحافظة', 'success');
+                        closeShareModal();
+                    })
+                    .catch(function() {
+                        copyTextFallback(text);
+                    });
+            } else {
+                copyTextFallback(text);
+            }
+        }
+
+        function copyTextFallback(text) {
+            var textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast('✅ تم نسخ النص إلى الحافظة', 'success');
+                closeShareModal();
+            } catch (err) {
+                showToast('❌ تعذر نسخ النص', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // ============================================================
+        // إشعارات (Toast)
+        // ============================================================
+        function showToast(message, type) {
+            var colors = {
+                success: '#22c55e',
+                error: '#ef4444',
+                warning: '#f59e0b',
+                info: '#667eea'
+            };
+
+            var toast = document.createElement('div');
+            toast.className = 'toast-message ' + type;
+            toast.style.background = colors[type] || '#333';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+
+            setTimeout(function() {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.4s ease';
+                setTimeout(function() { toast.remove(); }, 400);
+            }, 3500);
+        }
+    </script>
+{% endblock %}

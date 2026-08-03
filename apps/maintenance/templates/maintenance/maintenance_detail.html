@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تفاصيل الصيانة - نظام إدارة المحلات</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .detail-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .detail-item {
+            padding: 10px 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .detail-item .label {
+            font-size: 13px;
+            color: #888;
+        }
+        .detail-item .value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+        .status-badge {
+            padding: 4px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            display: inline-block;
+        }
+        .status-badge.pending { background: #fef3c7; color: #92400e; }
+        .status-badge.repairing { background: #dbeafe; color: #1e40af; }
+        .status-badge.waiting_parts { background: #fee2e2; color: #991b1b; }
+        .status-badge.repaired { background: #dcfce7; color: #166534; }
+        .status-badge.delivered { background: #f3f4f6; color: #4b5563; }
+        .status-badge.cancelled { background: #fef2f2; color: #dc2626; }
+        @media (max-width: 768px) {
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-title">🏪 نظام إدارة <span>المحلات</span></div>
+        <div class="header-user">
+            <span>👋</span>
+            <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+            <span class="user-type">{% if user.user_type == 'admin' %}أدمن{% else %}كاشير{% endif %}</span>
+            <a href="/maintenance/" class="logout-btn" style="border-color:#667eea;color:#667eea;">🔧 الصيانة</a>
+            <a href="/logout/" class="logout-btn">🚪 خروج</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="page-title">
+                <span class="icon">🔧</span>
+                تفاصيل الصيانة #{{ maintenance.receipt_number }}
+            </div>
+
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <div class="label">📋 رقم الإيصال</div>
+                    <div class="value">#{{ maintenance.receipt_number }}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">📅 تاريخ الاستلام</div>
+                    <div class="value">{{ maintenance.received_date|date:'Y-m-d H:i' }}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">👤 العميل</div>
+                    <div class="value">{{ maintenance.customer_name }}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">📞 الهاتف</div>
+                    <div class="value">{{ maintenance.customer_phone }}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">📱 الجهاز</div>
+                    <div class="value">{{ maintenance.device_name }} {{ maintenance.device_model }}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">🔢 IMEI</div>
+                    <div class="value">{{ maintenance.device_imei|default:'غير محدد' }}</div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">📊 الحالة</div>
+                    <div class="value">
+                        <span class="status-badge {{ maintenance.status }}">
+                            {{ maintenance.get_status_display }}
+                        </span>
+                    </div>
+                </div>
+                <div class="detail-item">
+                    <div class="label">💰 التكلفة</div>
+                    <div class="value">
+                        {% if maintenance.final_cost > 0 %}
+                            {{ maintenance.final_cost|floatformat:0 }} ج.س
+                            <span style="font-size:13px;color:#888;">(تقديري: {{ maintenance.estimated_cost|floatformat:0 }})</span>
+                        {% else %}
+                            {{ maintenance.estimated_cost|floatformat:0 }} ج.س (تقديرية)
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="detail-item" style="grid-column:1/3;">
+                    <div class="label">📝 وصف العطل</div>
+                    <div class="value" style="font-weight:normal;">{{ maintenance.issue_description }}</div>
+                </div>
+                {% if maintenance.notes %}
+                    <div class="detail-item" style="grid-column:1/3;">
+                        <div class="label">📝 ملاحظات</div>
+                        <div class="value" style="font-weight:normal;">{{ maintenance.notes }}</div>
+                    </div>
+                {% endif %}
+                {% if maintenance.assigned_to %}
+                    <div class="detail-item">
+                        <div class="label">👨‍🔧 الفني المسؤول</div>
+                        <div class="value">{{ maintenance.assigned_to.get_full_name|default:maintenance.assigned_to.username }}</div>
+                    </div>
+                {% endif %}
+                {% if maintenance.completed_date %}
+                    <div class="detail-item">
+                        <div class="label">📅 تاريخ الإكمال</div>
+                        <div class="value">{{ maintenance.completed_date|date:'Y-m-d H:i' }}</div>
+                    </div>
+                {% endif %}
+                {% if maintenance.delivered_date %}
+                    <div class="detail-item">
+                        <div class="label">📅 تاريخ التسليم</div>
+                        <div class="value">{{ maintenance.delivered_date|date:'Y-m-d H:i' }}</div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div style="display:flex;gap:15px;flex-wrap:wrap;">
+                <a href="/maintenance/" class="btn btn-secondary">← العودة إلى الصيانة</a>
+                {% if user.user_type == 'admin' %}
+                    <a href="/maintenance/edit/{{ maintenance.id }}/" class="btn btn-primary">✏️ تعديل الحالة</a>
+                {% endif %}
+                <a href="/maintenance/print/{{ maintenance.id }}/" class="btn btn-success" target="_blank">🖨️ طباعة الإيصال</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

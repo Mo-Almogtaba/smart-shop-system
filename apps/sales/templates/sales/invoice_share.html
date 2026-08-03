@@ -1,0 +1,83 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}مشاركة الفاتورة - نظام إدارة المحلات{% endblock %}
+
+{% block content %}
+    <div class="page-title">
+        <span class="icon">📤</span>
+        مشاركة الفاتورة #{{ invoice.invoice_number }}
+    </div>
+    
+    <div class="card" style="padding:20px;background:white;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <div style="margin-bottom:15px;display:flex;gap:10px;flex-wrap:wrap;">
+            <button onclick="copyText()" class="btn btn-primary" style="background:#1976d2;color:white;padding:8px 20px;border-radius:8px;border:none;cursor:pointer;">
+                📋 نسخ النص
+            </button>
+            <button onclick="shareViaWeb()" class="btn" style="background:#8b5cf6;color:white;padding:8px 20px;border-radius:8px;border:none;cursor:pointer;">
+                📤 مشاركة
+            </button>
+            <a href="/sales/invoice/{{ invoice.id }}/" class="btn btn-secondary" style="background:#6b7280;color:white;padding:8px 20px;border-radius:8px;text-decoration:none;">
+                ← العودة
+            </a>
+        </div>
+        
+        <textarea id="shareText" rows="15" style="width:100%;padding:12px;border:2px solid #e0e0e0;border-radius:8px;font-size:14px;direction:ltr;font-family:monospace;" readonly>
+🛍️ فاتورة شراء - نظام إدارة المحلات
+
+📋 رقم الفاتورة: #{{ invoice.invoice_number }}
+👤 العميل: {{ invoice.customer.name|default:'عميل عادي' }}
+📅 التاريخ: {{ invoice.created_at|date:'Y-m-d H:i' }}
+
+📦 الأصناف:
+{% for item in items %}  • {{ item.product.name }} × {{ item.quantity }} = {{ item.total_price|floatformat:0 }} ج.س
+{% endfor %}
+💰 المجموع: {{ invoice.total_amount|floatformat:0 }} ج.س
+{% if invoice.discount > 0 %}📉 الخصم: {{ invoice.discount|floatformat:0 }} ج.س
+{% endif %}✅ الإجمالي النهائي: {{ net_total|floatformat:0 }} ج.س
+💳 المدفوع: {{ invoice.paid_amount|floatformat:0 }} ج.س
+🔄 المتبقي: {{ invoice.remaining_amount|floatformat:0 }} ج.س
+
+شكراً لثقتكم بنا 🌟
+نظام إدارة المحلات - الإصدار 1.0.0
+        </textarea>
+    </div>
+    
+    <script>
+        function copyText() {
+            const textarea = document.getElementById('shareText');
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                alert('✅ تم نسخ نص الفاتورة إلى الحافظة');
+            } catch (err) {
+                // محاولة باستخدام Clipboard API
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(textarea.value)
+                        .then(() => alert('✅ تم نسخ نص الفاتورة إلى الحافظة'))
+                        .catch(() => alert('❌ تعذر نسخ النص'));
+                } else {
+                    alert('❌ تعذر نسخ النص. يمكنك نسخه يدوياً.');
+                }
+            }
+        }
+        
+        function shareViaWeb() {
+            const text = document.getElementById('shareText').value;
+            if (navigator.share) {
+                navigator.share({
+                    title: 'فاتورة #{{ invoice.invoice_number }}',
+                    text: text,
+                })
+                .then(() => console.log('تمت المشاركة'))
+                .catch((error) => {
+                    if (error.name !== 'AbortError') {
+                        alert('❌ تعذرت المشاركة: ' + error.message);
+                    }
+                });
+            } else {
+                copyText();
+            }
+        }
+    </script>
+{% endblock %}

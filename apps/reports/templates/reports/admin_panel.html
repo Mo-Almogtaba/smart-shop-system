@@ -1,0 +1,398 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}لوحة الإدارة - نظام إدارة المحلات{% endblock %}
+
+{% block extra_css %}
+<style>
+    /* ============================================================
+       بطاقات الإدارة
+       ============================================================ */
+    .admin-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+
+    .admin-card {
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        text-align: center;
+        transition: all 0.3s;
+        text-decoration: none;
+        color: #1a1a2e;
+        border: 2px solid transparent;
+    }
+
+    .admin-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+        border-color: #667eea;
+    }
+
+    .admin-card .icon {
+        font-size: 40px;
+        display: block;
+        margin-bottom: 8px;
+    }
+
+    .admin-card .title {
+        font-size: 16px;
+        font-weight: bold;
+        color: #1a1a2e;
+    }
+
+    .admin-card .count {
+        font-size: 22px;
+        font-weight: bold;
+        color: #667eea;
+        margin-top: 5px;
+    }
+
+    .admin-card .sub {
+        font-size: 12px;
+        color: #888;
+    }
+
+    /* ============================================================
+       ألوان البطاقات حسب القسم
+       ============================================================ */
+    .admin-card.users .icon { color: #667eea; }
+    .admin-card.products .icon { color: #22c55e; }
+    .admin-card.customers .icon { color: #0ea5e9; }
+    .admin-card.suppliers .icon { color: #f59e0b; }
+    .admin-card.invoices .icon { color: #8b5cf6; }
+    .admin-card.maintenance .icon { color: #ef4444; }
+    .admin-card.licenses .icon { color: #ec4899; }
+
+    /* ============================================================
+       صف الإحصائيات السريعة
+       ============================================================ */
+    .stats-row-admin {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+
+    .stats-item {
+        background: white;
+        padding: 15px;
+        border-radius: 10px;
+        text-align: center;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .stats-item .number {
+        font-size: 28px;
+        font-weight: bold;
+        color: #1a1a2e;
+    }
+
+    .stats-item .label {
+        font-size: 13px;
+        color: #888;
+    }
+
+    .stats-item .number.green { color: #22c55e; }
+    .stats-item .number.blue { color: #667eea; }
+    .stats-item .number.red { color: #ef4444; }
+    .stats-item .number.orange { color: #f59e0b; }
+
+    /* ============================================================
+       روابط سريعة
+       ============================================================ */
+    .quick-actions {
+        display: flex;
+        gap: 15px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+    }
+
+    .quick-actions .btn {
+        padding: 10px 25px;
+        border-radius: 8px;
+        text-decoration: none;
+        font-weight: bold;
+        transition: all 0.3s;
+    }
+
+    .quick-actions .btn:hover {
+        transform: translateY(-2px);
+    }
+
+    /* ============================================================
+       آخر الفواتير في الإدارة
+       ============================================================ */
+    .table-wrapper {
+        overflow-x: auto;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th, td {
+        padding: 12px 15px;
+        text-align: right;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    th {
+        background: #f8f9fa;
+        font-weight: bold;
+        color: #333;
+    }
+
+    tr:hover {
+        background: #f5f5f5;
+    }
+
+    .badge {
+        padding: 3px 10px;
+        border-radius: 20px;
+        font-size: 12px;
+    }
+
+    .badge-success {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .badge-warning {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .badge-danger {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .badge-info {
+        background: #dbeafe;
+        color: #1e40af;
+    }
+
+    /* ============================================================
+       رسالة التنبيه
+       ============================================================ */
+    .admin-notice {
+        background: #dbeafe;
+        border: 1px solid #93c5fd;
+        color: #1e40af;
+        padding: 12px 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .admin-notice .icon {
+        font-size: 20px;
+    }
+
+    .admin-notice a {
+        color: #1e40af;
+        font-weight: bold;
+    }
+
+    .admin-notice a:hover {
+        text-decoration: underline;
+    }
+
+    /* ============================================================
+       التجاوب
+       ============================================================ */
+    @media (max-width: 768px) {
+        .admin-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .stats-row-admin {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        .quick-actions {
+            flex-direction: column;
+        }
+
+        .quick-actions .btn {
+            text-align: center;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .admin-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .stats-row-admin {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="page-title">
+        <span class="icon">⚙️</span>
+        لوحة الإدارة
+    </div>
+
+    <!-- تنبيه: هذه الصفحة للمدير فقط -->
+    <div class="admin-notice">
+        <span class="icon">🔒</span>
+        <span>
+            هذه الصفحة مخصصة للمدير فقط. يمكنك إدارة جميع أقسام النظام من هنا.
+            <a href="/admin/" target="_blank">(الوصول إلى لوحة Django Admin)</a>
+        </span>
+    </div>
+
+    <!-- إحصائيات سريعة -->
+    <div class="stats-row-admin">
+        <div class="stats-item">
+            <div class="number blue">{{ total_users }}</div>
+            <div class="label">👥 المستخدمين</div>
+        </div>
+        <div class="stats-item">
+            <div class="number green">{{ total_products }}</div>
+            <div class="label">📦 المنتجات</div>
+        </div>
+        <div class="stats-item">
+            <div class="number blue">{{ total_customers }}</div>
+            <div class="label">👤 العملاء</div>
+        </div>
+        <div class="stats-item">
+            <div class="number orange">{{ total_suppliers }}</div>
+            <div class="label">🏭 الموردين</div>
+        </div>
+        <div class="stats-item">
+            <div class="number purple" style="color:#8b5cf6;">{{ total_invoices }}</div>
+            <div class="label">📋 الفواتير</div>
+        </div>
+        <div class="stats-item">
+            <div class="number red">{{ total_maintenance }}</div>
+            <div class="label">🔧 الصيانة</div>
+        </div>
+        <div class="stats-item">
+            <div class="number pink" style="color:#ec4899;">{{ total_licenses }}</div>
+            <div class="label">🔑 التراخيص</div>
+        </div>
+        <div class="stats-item">
+            <div class="number green">{{ active_licenses }}</div>
+            <div class="label">✅ تراخيص مفعلة</div>
+        </div>
+    </div>
+
+    <!-- روابط سريعة للإدارة -->
+    <div class="quick-actions">
+        <a href="/users/" class="btn btn-primary" style="background:#667eea;color:white;">👥 إدارة المستخدمين</a>
+        <a href="/products/" class="btn btn-success">📦 إدارة المنتجات</a>
+        <a href="/customers/" class="btn btn-info" style="background:#0ea5e9;color:white;">👤 إدارة العملاء</a>
+        <a href="/suppliers/" class="btn btn-warning" style="background:#f59e0b;color:white;">🏭 إدارة الموردين</a>
+        <a href="/sales/invoices/" class="btn" style="background:#8b5cf6;color:white;">📋 إدارة الفواتير</a>
+        <a href="/maintenance/" class="btn btn-danger">🔧 إدارة الصيانة</a>
+        <a href="/admin/" class="btn" style="background:#1a1a2e;color:white;" target="_blank">⚙️ Django Admin</a>
+    </div>
+
+    <!-- بطاقات الإدارة -->
+    <div class="admin-grid">
+        <a href="/users/" class="admin-card users">
+            <span class="icon">👥</span>
+            <div class="title">المستخدمين</div>
+            <div class="count">{{ total_users }}</div>
+            <div class="sub">إدارة حسابات المستخدمين</div>
+        </a>
+
+        <a href="/products/" class="admin-card products">
+            <span class="icon">📦</span>
+            <div class="title">المنتجات</div>
+            <div class="count">{{ total_products }}</div>
+            <div class="sub">إدارة المخزون والمنتجات</div>
+        </a>
+
+        <a href="/customers/" class="admin-card customers">
+            <span class="icon">👤</span>
+            <div class="title">العملاء</div>
+            <div class="count">{{ total_customers }}</div>
+            <div class="sub">إدارة بيانات العملاء</div>
+        </a>
+
+        <a href="/suppliers/" class="admin-card suppliers">
+            <span class="icon">🏭</span>
+            <div class="title">الموردين</div>
+            <div class="count">{{ total_suppliers }}</div>
+            <div class="sub">إدارة الموردين</div>
+        </a>
+
+        <a href="/sales/invoices/" class="admin-card invoices">
+            <span class="icon">📋</span>
+            <div class="title">الفواتير</div>
+            <div class="count">{{ total_invoices }}</div>
+            <div class="sub">إدارة الفواتير والمبيعات</div>
+        </a>
+
+        <a href="/maintenance/" class="admin-card maintenance">
+            <span class="icon">🔧</span>
+            <div class="title">الصيانة</div>
+            <div class="count">{{ total_maintenance }}</div>
+            <div class="sub">إدارة سجلات الصيانة</div>
+        </a>
+
+        <a href="/admin/" class="admin-card licenses" target="_blank">
+            <span class="icon">🔑</span>
+            <div class="title">التراخيص</div>
+            <div class="count">{{ total_licenses }}</div>
+            <div class="sub">إدارة التراخيص (Django Admin)</div>
+        </a>
+    </div>
+
+    <!-- آخر الفواتير -->
+    <div class="card" style="background:white;padding:20px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.08);">
+        <div class="card-title" style="font-size:16px;font-weight:bold;color:#1a1a2e;margin-bottom:15px;padding-bottom:10px;border-bottom:2px solid #f0f0f0;">
+            📋 آخر الفواتير
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>رقم الفاتورة</th>
+                        <th>العميل</th>
+                        <th>المجموع</th>
+                        <th>الحالة</th>
+                        <th>التاريخ</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in recent_invoices %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>#{{ invoice.invoice_number }}</td>
+                            <td>{{ invoice.customer.name|default:'عميل عادي' }}</td>
+                            <td>{{ invoice.total_amount|floatformat:0 }} ج.س</td>
+                            <td>
+                                <span class="badge {% if invoice.payment_status == 'paid' %}badge-success{% elif invoice.payment_status == 'partial' %}badge-warning{% else %}badge-danger{% endif %}">
+                                    {{ invoice.get_payment_status_display }}
+                                </span>
+                            </td>
+                            <td>{{ invoice.created_at|date:'Y-m-d' }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" style="text-align:center;padding:30px;color:#aaa;">
+                                📭 لا توجد فواتير
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}

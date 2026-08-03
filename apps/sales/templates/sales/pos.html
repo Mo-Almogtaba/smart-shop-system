@@ -1,0 +1,1446 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}نقطة البيع - نظام إدارة المحلات{% endblock %}
+
+{% block extra_css %}
+<style>
+    .pos-container {
+        display: grid;
+        grid-template-columns: 1fr 420px;
+        gap: 20px;
+        min-height: 70vh;
+    }
+
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 12px;
+        max-height: 550px;
+        overflow-y: auto;
+        padding: 10px 5px;
+        scroll-behavior: smooth;
+    }
+
+    .products-grid::-webkit-scrollbar {
+        width: 6px;
+    }
+    .products-grid::-webkit-scrollbar-track {
+        background: #f0f0f0;
+        border-radius: 4px;
+    }
+    .products-grid::-webkit-scrollbar-thumb {
+        background: #667eea;
+        border-radius: 4px;
+    }
+
+    .product-card {
+        background: white;
+        border: 2px solid #e8e8e8;
+        border-radius: 12px;
+        padding: 14px 10px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.25s ease;
+        position: relative;
+    }
+
+    .product-card:hover {
+        border-color: #667eea;
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(102, 126, 234, 0.15);
+    }
+
+    .product-card:active {
+        transform: scale(0.96);
+    }
+
+    .product-card .image {
+        font-size: 36px;
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 70px;
+    }
+    .product-card .image img {
+        width: 60px;
+        height: 60px;
+        object-fit: contain;
+        border-radius: 8px;
+        background: #f5f5f5;
+        padding: 4px;
+    }
+
+    .product-card .name {
+        font-size: 13px;
+        font-weight: bold;
+        color: #1a1a2e;
+        line-height: 1.3;
+        min-height: 36px;
+    }
+
+    .product-card .price {
+        font-size: 16px;
+        color: #1976d2;
+        font-weight: bold;
+        margin-top: 4px;
+    }
+
+    .product-card .stock {
+        font-size: 11px;
+        color: #888;
+        margin-top: 2px;
+    }
+
+    .product-card .stock.low {
+        color: #ef4444;
+        font-weight: bold;
+    }
+
+    .product-card .stock.out {
+        color: #ef4444;
+        font-weight: bold;
+        background: #fee2e2;
+        padding: 2px 8px;
+        border-radius: 4px;
+    }
+
+    .cart-container {
+        background: white;
+        border-radius: 12px;
+        padding: 16px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        max-height: 85vh;
+        position: sticky;
+        top: 80px;
+    }
+
+    .cart-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 12px;
+        border-bottom: 2px solid #f0f0f0;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .cart-header .title {
+        font-size: 18px;
+        font-weight: bold;
+        color: #1a1a2e;
+    }
+
+    .cart-header .count-badge {
+        background: #667eea;
+        color: white;
+        padding: 2px 12px;
+        border-radius: 20px;
+        font-size: 13px;
+    }
+
+    .cart-items {
+        flex: 1;
+        overflow-y: auto;
+        padding: 10px 0;
+        min-height: 80px;
+        max-height: 220px;
+        scroll-behavior: smooth;
+    }
+
+    .cart-items::-webkit-scrollbar {
+        width: 4px;
+    }
+    .cart-items::-webkit-scrollbar-track {
+        background: #f0f0f0;
+        border-radius: 4px;
+    }
+    .cart-items::-webkit-scrollbar-thumb {
+        background: #667eea;
+        border-radius: 4px;
+    }
+
+    .cart-item {
+        display: flex;
+        align-items: center;
+        padding: 6px 0;
+        border-bottom: 1px solid #f5f5f5;
+        font-size: 13px;
+        gap: 6px;
+        animation: fadeInItem 0.3s ease;
+    }
+
+    @keyframes fadeInItem {
+        from { opacity: 0; transform: translateX(-10px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    .cart-item .name {
+        flex: 1;
+        font-weight: 500;
+        min-width: 40px;
+        font-size: 12px;
+    }
+
+    .cart-item .qty {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        background: #f5f5f5;
+        border-radius: 6px;
+        padding: 2px;
+    }
+
+    .cart-item .qty button {
+        width: 22px;
+        height: 22px;
+        border: none;
+        border-radius: 4px;
+        background: white;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: bold;
+        transition: all 0.2s;
+        color: #1a1a2e;
+    }
+
+    .cart-item .qty button:hover {
+        background: #667eea;
+        color: white;
+    }
+
+    .cart-item .qty input {
+        width: 28px;
+        text-align: center;
+        border: none;
+        background: transparent;
+        font-size: 13px;
+        font-weight: bold;
+        padding: 2px 0;
+        -moz-appearance: textfield;
+    }
+
+    .cart-item .qty input::-webkit-outer-spin-button,
+    .cart-item .qty input::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    .cart-item .qty input:focus {
+        outline: none;
+    }
+
+    .cart-item .price {
+        font-weight: bold;
+        color: #1a1a2e;
+        min-width: 45px;
+        text-align: left;
+        font-size: 12px;
+    }
+
+    .cart-item .remove {
+        color: #ef4444;
+        cursor: pointer;
+        font-size: 15px;
+        padding: 0 4px;
+        transition: all 0.2s;
+        background: none;
+        border: none;
+    }
+
+    .cart-item .remove:hover {
+        color: #dc2626;
+        transform: scale(1.2);
+    }
+
+    .cart-total {
+        border-top: 2px solid #f0f0f0;
+        padding-top: 10px;
+        margin-top: 6px;
+        background: #fafafa;
+        border-radius: 8px;
+        padding: 12px;
+    }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 2px 0;
+        font-size: 13px;
+    }
+
+    .total-row .label {
+        color: #666;
+    }
+
+    .total-row .value {
+        font-weight: bold;
+        color: #1a1a2e;
+    }
+
+    .total-row.subtotal .value {
+        color: #1976d2;
+    }
+
+    .total-row.discount .value {
+        color: #ef4444;
+    }
+
+    .total-row.grand {
+        font-size: 18px;
+        font-weight: bold;
+        border-top: 2px solid #e0e0e0;
+        padding-top: 8px;
+        margin-top: 4px;
+    }
+
+    .total-row.grand .value {
+        color: #22c55e;
+    }
+
+    .discount-area {
+        display: flex;
+        gap: 5px;
+        margin: 8px 0 4px;
+        flex-wrap: wrap;
+        align-items: center;
+    }
+
+    .discount-area select {
+        padding: 4px 8px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 12px;
+        background: white;
+        min-width: 45px;
+    }
+
+    .discount-area select:focus {
+        border-color: #667eea;
+        outline: none;
+    }
+
+    .discount-area input {
+        flex: 1;
+        padding: 4px 8px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 12px;
+        min-width: 50px;
+    }
+
+    .discount-area input:focus {
+        border-color: #667eea;
+        outline: none;
+    }
+
+    .discount-area .btn {
+        padding: 4px 12px;
+        font-size: 12px;
+        border-radius: 6px;
+        white-space: nowrap;
+    }
+
+    .payment-area {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 1px dashed #e0e0e0;
+    }
+
+    .payment-area .payment-row {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        margin-bottom: 4px;
+        flex-wrap: wrap;
+    }
+
+    .payment-area .payment-row label {
+        font-size: 12px;
+        color: #666;
+        min-width: 70px;
+    }
+
+    .payment-area .payment-row input {
+        flex: 1;
+        padding: 5px 8px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 13px;
+        min-width: 60px;
+    }
+
+    .payment-area .payment-row input:focus {
+        border-color: #667eea;
+        outline: none;
+    }
+
+    .payment-area .payment-row select {
+        flex: 1;
+        padding: 5px 8px;
+        border: 2px solid #e0e0e0;
+        border-radius: 6px;
+        font-size: 13px;
+        min-width: 60px;
+        background: white;
+    }
+
+    .payment-area .payment-row select:focus {
+        border-color: #667eea;
+        outline: none;
+    }
+
+    .payment-area .payment-row .change-display {
+        font-size: 15px;
+        font-weight: bold;
+        min-width: 50px;
+        text-align: center;
+    }
+
+    .change-display.positive {
+        color: #22c55e;
+    }
+
+    .change-display.negative {
+        color: #ef4444;
+    }
+
+    .pos-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        margin-top: 8px;
+    }
+
+    .pos-actions .btn {
+        text-align: center;
+        font-size: 13px;
+        padding: 8px 6px;
+        border-radius: 8px;
+        font-weight: bold;
+        border: none;
+        cursor: pointer;
+        transition: all 0.25s;
+    }
+
+    .pos-actions .btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+
+    .pos-actions .btn:active {
+        transform: scale(0.96);
+    }
+
+    .pos-actions .btn-success {
+        background: #22c55e;
+        color: white;
+    }
+
+    .pos-actions .btn-success:hover {
+        background: #16a34a;
+    }
+
+    .pos-actions .btn-danger {
+        background: #ef4444;
+        color: white;
+    }
+
+    .pos-actions .btn-danger:hover {
+        background: #dc2626;
+    }
+
+    .pos-actions .btn-warning {
+        background: #f59e0b;
+        color: white;
+    }
+
+    .pos-actions .btn-warning:hover {
+        background: #d97706;
+    }
+
+    .pos-actions .btn-secondary {
+        background: #6b7280;
+        color: white;
+    }
+
+    .pos-actions .btn-secondary:hover {
+        background: #4b5563;
+    }
+
+    .pos-actions .btn-full {
+        grid-column: 1 / -1;
+    }
+
+    .pos-search {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 15px;
+    }
+
+    .pos-search input {
+        flex: 1;
+        padding: 10px 16px;
+        border: 2px solid #e0e0e0;
+        border-radius: 10px;
+        font-size: 15px;
+        transition: all 0.3s;
+        background: white;
+    }
+
+    .pos-search input:focus {
+        border-color: #667eea;
+        outline: none;
+        box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+    }
+
+    .pos-search .btn {
+        padding: 10px 20px;
+        border-radius: 10px;
+        white-space: nowrap;
+    }
+
+    .empty-cart {
+        text-align: center;
+        color: #aaa;
+        padding: 30px 10px;
+    }
+
+    .empty-cart .icon {
+        font-size: 48px;
+        margin-bottom: 8px;
+    }
+
+    .empty-cart .title {
+        font-size: 16px;
+        font-weight: bold;
+        color: #888;
+    }
+
+    .empty-cart .sub {
+        font-size: 13px;
+        color: #bbb;
+    }
+
+    .toast-container {
+        position: fixed;
+        top: 20px;
+        left: 20px;
+        z-index: 9999;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        max-width: 350px;
+        width: 100%;
+    }
+
+    .toast {
+        padding: 12px 18px;
+        border-radius: 10px;
+        color: white;
+        font-size: 14px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        animation: slideInRight 0.4s ease;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .toast.success { background: #22c55e; }
+    .toast.error { background: #ef4444; }
+    .toast.warning { background: #f59e0b; }
+    .toast.info { background: #667eea; }
+
+    .toast .close-toast {
+        background: none;
+        border: none;
+        color: white;
+        font-size: 18px;
+        cursor: pointer;
+        margin-right: auto;
+        opacity: 0.7;
+        transition: opacity 0.2s;
+    }
+
+    .toast .close-toast:hover { opacity: 1; }
+
+    @keyframes slideInRight {
+        from { opacity: 0; transform: translateX(100px); }
+        to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* ============================================================
+       مودال المشاركة المخصص - أنيق ومتجاوب
+       ============================================================ */
+    .share-modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(4px);
+        z-index: 99999;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        animation: fadeIn 0.3s ease;
+    }
+    .share-modal-box {
+        background: white;
+        border-radius: 16px;
+        padding: 25px;
+        max-width: 420px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        animation: slideUp 0.3s ease;
+        direction: rtl;
+        max-height: 90vh;
+        overflow-y: auto;
+    }
+    .share-modal-box .share-title {
+        text-align: center;
+        margin-bottom: 20px;
+    }
+    .share-modal-box .share-title .share-icon {
+        font-size: 32px;
+    }
+    .share-modal-box .share-title .share-text {
+        font-size: 20px;
+        font-weight: bold;
+        color: #1a1a2e;
+        margin-top: 5px;
+    }
+    .share-modal-box .share-title .share-sub {
+        font-size: 13px;
+        color: #888;
+    }
+    .share-modal-box .share-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 10px;
+    }
+    .share-modal-box .share-grid .share-btn {
+        border: none;
+        border-radius: 12px;
+        padding: 14px 8px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: bold;
+        transition: all 0.25s;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        color: white;
+        text-align: center;
+    }
+    .share-modal-box .share-grid .share-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+    }
+    .share-modal-box .share-grid .share-btn:active {
+        transform: scale(0.95);
+    }
+    .share-modal-box .share-grid .share-btn .btn-icon {
+        font-size: 28px;
+    }
+    .share-modal-box .share-grid .share-btn .btn-label {
+        font-size: 11px;
+    }
+    .share-modal-box .share-grid .share-btn.whatsapp {
+        background: #25D366;
+    }
+    .share-modal-box .share-grid .share-btn.copy {
+        background: #667eea;
+    }
+    .share-modal-box .share-grid .share-btn.email {
+        background: #ea4335;
+    }
+    .share-modal-box .share-grid .share-btn.sms {
+        background: #34b7f1;
+    }
+    .share-modal-box .share-grid .share-btn.print {
+        background: #6b7280;
+    }
+    .share-modal-box .share-grid .share-btn.close-btn {
+        background: #ef4444;
+    }
+    .share-modal-box .share-grid .share-btn.pdf {
+        background: #dc2626;
+    }
+    .share-modal-box .share-grid .share-btn.excel {
+        background: #22c55e;
+    }
+
+    /* ============================================================
+       إشعارات (Toast) - محسنة
+       ============================================================ */
+    .toast-message {
+        position: fixed;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+        color: white;
+        padding: 14px 28px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: bold;
+        z-index: 999999;
+        box-shadow: 0 6px 25px rgba(0, 0, 0, 0.25);
+        animation: slideUp 0.4s ease;
+        max-width: 90%;
+        text-align: center;
+        direction: rtl;
+    }
+    .toast-message.success {
+        background: #22c55e;
+    }
+    .toast-message.error {
+        background: #ef4444;
+    }
+    .toast-message.warning {
+        background: #f59e0b;
+    }
+    .toast-message.info {
+        background: #667eea;
+    }
+
+    @keyframes fadeIn {
+        from {
+            opacity: 0;
+        }
+        to {
+            opacity: 1;
+        }
+    }
+    @keyframes slideUp {
+        from {
+            opacity: 0;
+            transform: translateY(40px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @media (max-width: 992px) {
+        .pos-container {
+            grid-template-columns: 1fr;
+        }
+        .cart-container {
+            max-height: none;
+            position: relative;
+            top: 0;
+        }
+        .products-grid {
+            max-height: 350px;
+        }
+        .cart-items {
+            max-height: 200px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .share-modal-box .share-grid {
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+        .share-modal-box .share-grid .share-btn {
+            padding: 10px 6px;
+            font-size: 11px;
+        }
+        .share-modal-box .share-grid .share-btn .btn-icon {
+            font-size: 22px;
+        }
+        .share-modal-box .share-grid .share-btn .btn-label {
+            font-size: 10px;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .share-modal-box .share-grid {
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .share-modal-box {
+            padding: 18px;
+        }
+        .share-modal-box .share-title .share-text {
+            font-size: 17px;
+        }
+        .products-grid {
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 8px;
+            padding: 5px;
+        }
+        .product-card {
+            padding: 10px 6px;
+        }
+        .product-card .image { font-size: 28px; }
+        .product-card .name { font-size: 11px; min-height: 28px; }
+        .product-card .price { font-size: 14px; }
+        .cart-container { padding: 12px; }
+        .cart-item { font-size: 12px; flex-wrap: wrap; }
+        .cart-item .name { min-width: 40px; font-size: 12px; }
+        .cart-item .price { min-width: 40px; font-size: 12px; }
+        .cart-item .qty input { width: 28px; font-size: 12px; }
+        .cart-item .qty button { width: 22px; height: 22px; font-size: 14px; }
+        .pos-actions { grid-template-columns: 1fr 1fr; }
+        .discount-area { flex-direction: row; flex-wrap: wrap; }
+        .discount-area select,
+        .discount-area input { min-width: 50px; flex: 1; }
+        .total-row.grand { font-size: 17px; }
+        .payment-area .payment-row { flex-direction: column; align-items: stretch; }
+        .payment-area .payment-row label { min-width: auto; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+    <div class="page-title">
+        <span class="icon">🛒</span>
+        نقطة البيع (POS)
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="messages {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <div class="pos-container">
+        <!-- ============================================================
+        المنتجات
+        ============================================================ -->
+        <div>
+            <div class="pos-search">
+                <input type="text" id="searchInput" placeholder="🔍 بحث باسم المنتج، IMEI، باركود..." onkeyup="searchProducts(event)">
+                <a href="/pos/" class="btn btn-secondary">↺ إعادة تعيين</a>
+            </div>
+
+            <div style="font-size:13px;color:#888;margin-bottom:10px;" id="productCount">
+                عرض {{ products|length }} منتج
+            </div>
+
+            <div class="products-grid" id="productsGrid">
+                {% for product in products %}
+                    <div class="product-card" onclick="addToCart({{ product.id }})" data-id="{{ product.id }}">
+                        <div class="image">
+                            {% if product.image and product.image.url %}
+                                <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                            {% else %}
+                                📱
+                            {% endif %}
+                        </div>
+                        <div class="name">{{ product.name|truncatechars:18 }}</div>
+                        <div class="price">{{ product.selling_price|floatformat:0 }} ج.س</div>
+                        <div class="stock {% if product.quantity <= 0 %}out{% elif product.quantity <= 5 %}low{% endif %}">
+                            {% if product.quantity <= 0 %}
+                                ❌ غير متوفر
+                            {% elif product.quantity <= 5 %}
+                                ⚠️ {{ product.quantity }} متبقية
+                            {% else %}
+                                ✅ {{ product.quantity }} متبقية
+                            {% endif %}
+                        </div>
+                    </div>
+                {% empty %}
+                    <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:#aaa;">
+                        <div style="font-size:48px;">📭</div>
+                        <p style="font-size:18px;font-weight:bold;margin-top:10px;">لا توجد منتجات</p>
+                        <p>أضف منتجات جديدة من لوحة الإدارة</p>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ============================================================
+        سلة المشتريات
+        ============================================================ -->
+        <div class="cart-container">
+            <div class="cart-header">
+                <span class="title">🛒 السلة</span>
+                <span class="count-badge" id="itemsCount">0 منتج</span>
+            </div>
+
+            <div class="cart-items" id="cartItems">
+                {% if invoice_items %}
+                    {% for item in invoice_items %}
+                        <div class="cart-item" id="cart-item-{{ item.id }}">
+                            <span class="name">{{ item.product.name|truncatechars:12 }}</span>
+                            <div class="qty">
+                                <button onclick="updateCartItem({{ item.id }}, -1)">−</button>
+                                <input type="number" value="{{ item.quantity }}" min="1" onchange="updateCartItem({{ item.id }}, this.value - {{ item.quantity }})">
+                                <button onclick="updateCartItem({{ item.id }}, 1)">+</button>
+                            </div>
+                            <span class="price">{{ item.total_price|floatformat:0 }}</span>
+                            <button class="remove" onclick="removeFromCart({{ item.id }})">✕</button>
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-cart">
+                        <div class="icon">🛒</div>
+                        <div class="title">السلة فارغة</div>
+                        <div class="sub">اختر منتجاً من القائمة لإضافته</div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <!-- ============================================================
+            الإجمالي والخصم
+            ============================================================ -->
+            <div class="cart-total">
+                <div class="total-row subtotal">
+                    <span class="label">المجموع الفرعي</span>
+                    <span class="value" id="subtotalAmount">0 ج.س</span>
+                </div>
+                <div class="total-row discount" id="discountRow" style="display:none;">
+                    <span class="label">الخصم</span>
+                    <span class="value" id="discountAmount">0 ج.س</span>
+                </div>
+                <div class="total-row grand">
+                    <span class="label">الإجمالي</span>
+                    <span class="value" id="netTotal">0 ج.س</span>
+                </div>
+
+                <!-- منطقة الخصم -->
+                <div class="discount-area">
+                    <select id="discountType">
+                        <option value="fixed">ج.س</option>
+                        <option value="percentage">%</option>
+                    </select>
+                    <input type="number" id="discountValue" placeholder="قيمة الخصم" value="0" min="0" step="0.01">
+                    <button class="btn btn-warning" onclick="applyDiscount()">تطبيق</button>
+                    <button class="btn btn-secondary" onclick="clearDiscount()" style="padding:5px 10px;font-size:12px;">إلغاء</button>
+                </div>
+
+                <!-- ============================================================
+                منطقة الدفع
+                ============================================================ -->
+                <div class="payment-area">
+                    <div class="payment-row">
+                        <label>👤 اسم العميل:</label>
+                        <input type="text" id="customerName" placeholder="أدخل اسم العميل (اختياري)">
+                    </div>
+                    <div class="payment-row">
+                        <label>📞 رقم الهاتف:</label>
+                        <input type="text" id="customerPhone" placeholder="أدخل رقم الهاتف (اختياري)">
+                    </div>
+                    <div class="payment-row">
+                        <label>💳 طريقة الدفع:</label>
+                        <select id="paymentMethod" style="flex:1; padding:5px 8px; border:2px solid #e0e0e0; border-radius:6px; font-size:13px; background:white;">
+                            <option value="cash">💰 كاش</option>
+                            <option value="electronic">📱 إلكتروني</option>
+                            <option value="credit">📝 آجل/تقسيط</option>
+                        </select>
+                    </div>
+                    <div class="payment-row">
+                        <label>💰 المدفوع:</label>
+                        <input type="number" id="paidAmount" placeholder="أدخل المبلغ" value="0" min="0" step="0.01" oninput="calculateChange()">
+                    </div>
+                    <div class="payment-row">
+                        <label>🔄 الباقي:</label>
+                        <span class="change-display" id="changeDisplay">0 ج.س</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- الأزرار -->
+            <div class="pos-actions">
+                <button class="btn btn-success" onclick="checkout()">💰 إتمام البيع</button>
+                <button class="btn btn-danger" onclick="cancelInvoice()">🗑️ إلغاء</button>
+                <button class="btn btn-warning btn-full" onclick="clearCart()">🧹 مسح الكل</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================================
+    JavaScript - محدث بالكامل
+    ============================================================ -->
+    <script>
+        // ============================================================
+        // متغيرات عامة
+        // ============================================================
+        let currentInvoiceId = {% if current_invoice %}{{ current_invoice.id }}{% else %}null{% endif %};
+
+        // ============================================================
+        // حساب الباقي
+        // ============================================================
+        function calculateChange() {
+            const paidInput = document.getElementById('paidAmount');
+            const changeDisplay = document.getElementById('changeDisplay');
+            const netTotalText = document.getElementById('netTotal').textContent;
+
+            const netTotal = parseFloat(netTotalText.replace(/[^0-9.]/g, '')) || 0;
+            const paid = parseFloat(paidInput.value) || 0;
+
+            const change = paid - netTotal;
+
+            if (change >= 0) {
+                changeDisplay.textContent = change.toFixed(0) + ' ج.س';
+                changeDisplay.className = 'change-display positive';
+            } else {
+                changeDisplay.textContent = (change * -1).toFixed(0) + ' ج.س';
+                changeDisplay.className = 'change-display negative';
+            }
+        }
+
+        // ============================================================
+        // إضافة منتج إلى السلة
+        // ============================================================
+        function addToCart(productId) {
+            fetch('/pos/add/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    product_id: productId,
+                    quantity: 1
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentInvoiceId = data.invoice.id;
+                    updateCartUI(data.invoice);
+                    showToast('✅ ' + data.message, 'success');
+                    calculateChange();
+                } else {
+                    showToast('❌ ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('❌ حدث خطأ في الاتصال', 'error');
+                console.error(error);
+            });
+        }
+
+        // ============================================================
+        // حذف منتج من السلة
+        // ============================================================
+        function removeFromCart(itemId) {
+            fetch(`/pos/remove/${itemId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentInvoiceId = data.invoice ? data.invoice.id : null;
+                    updateCartUI(data.invoice);
+                    showToast('🗑️ ' + data.message, 'info');
+                    calculateChange();
+                } else {
+                    showToast('❌ ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('❌ حدث خطأ', 'error');
+                console.error(error);
+            });
+        }
+
+        // ============================================================
+        // مسح السلة بالكامل
+        // ============================================================
+        function clearCart() {
+            const items = document.querySelectorAll('.cart-item');
+            if (items.length === 0) {
+                showToast('⚠️ السلة فارغة بالفعل', 'warning');
+                return;
+            }
+
+            items.forEach(item => {
+                const id = item.id.replace('cart-item-', '');
+                fetch(`/pos/remove/${id}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}',
+                        'Content-Type': 'application/json',
+                    }
+                });
+            });
+
+            setTimeout(() => {
+                updateCartUI(null);
+                showToast('🧹 تم مسح السلة', 'info');
+                calculateChange();
+            }, 300);
+        }
+
+        // ============================================================
+        // تحديث كمية منتج في السلة
+        // ============================================================
+        function updateCartItem(itemId, diff) {
+            fetch(`/pos/update/${itemId}/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ quantity: diff })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    updateCartUI(data.invoice);
+                    calculateChange();
+                } else {
+                    showToast('❌ ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('❌ حدث خطأ', 'error');
+                console.error(error);
+            });
+        }
+
+        // ============================================================
+        // تطبيق الخصم
+        // ============================================================
+        function applyDiscount() {
+            const discountType = document.getElementById('discountType').value;
+            const discountValue = document.getElementById('discountValue').value;
+
+            if (!discountValue || parseFloat(discountValue) <= 0) {
+                showToast('⚠️ الرجاء إدخال قيمة الخصم', 'warning');
+                return;
+            }
+
+            if (discountType === 'percentage' && parseFloat(discountValue) > 100) {
+                showToast('⚠️ نسبة الخصم لا يمكن أن تتجاوز 100%', 'warning');
+                return;
+            }
+
+            fetch('/pos/discount/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    discount_type: discountType,
+                    discount_value: parseFloat(discountValue)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    updateCartUI(data.invoice);
+                    showToast('✅ ' + data.message, 'success');
+                    calculateChange();
+                } else {
+                    showToast('❌ ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('❌ حدث خطأ في الاتصال', 'error');
+                console.error(error);
+            });
+        }
+
+        // ============================================================
+        // إلغاء الخصم
+        // ============================================================
+        function clearDiscount() {
+            document.getElementById('discountValue').value = 0;
+            applyDiscount();
+        }
+
+        // ============================================================
+        // إتمام البيع
+        // ============================================================
+        function checkout() {
+            const items = document.querySelectorAll('.cart-item');
+            if (items.length === 0) {
+                showToast('⚠️ السلة فارغة. أضف منتجات أولاً', 'warning');
+                return;
+            }
+
+            const paidInput = document.getElementById('paidAmount');
+            const paidAmount = parseFloat(paidInput.value) || 0;
+
+            const netTotalText = document.getElementById('netTotal').textContent;
+            const netTotal = parseFloat(netTotalText.replace(/[^0-9.]/g, '')) || 0;
+
+            // الحصول على بيانات العميل وطريقة الدفع
+            const customerName = document.getElementById('customerName').value.trim();
+            const customerPhone = document.getElementById('customerPhone').value.trim();
+            const paymentMethod = document.getElementById('paymentMethod').value;
+
+            fetch('/pos/checkout/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    customer_name: customerName || '',
+                    customer_phone: customerPhone || '',
+                    payment_method: paymentMethod,
+                    paid_amount: paidAmount,
+                    notes: ''
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    showToast('✅ ' + data.message, 'success');
+                    document.getElementById('paidAmount').value = 0;
+                    document.getElementById('customerName').value = '';
+                    document.getElementById('customerPhone').value = '';
+                    document.getElementById('paymentMethod').value = 'cash';
+                    setTimeout(() => {
+                        window.location.href = data.redirect_url;
+                    }, 1200);
+                } else {
+                    showToast('❌ ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('❌ حدث خطأ في الاتصال بالخادم', 'error');
+                console.error(error);
+            });
+        }
+
+        // ============================================================
+        // إلغاء الفاتورة
+        // ============================================================
+        function cancelInvoice() {
+            const items = document.querySelectorAll('.cart-item');
+            if (items.length === 0) {
+                showToast('⚠️ لا توجد فاتورة لإلغائها', 'warning');
+                return;
+            }
+
+            fetch('/pos/cancel/', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': '{{ csrf_token }}',
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    currentInvoiceId = null;
+                    updateCartUI(null);
+                    showToast('✅ ' + data.message, 'success');
+                    calculateChange();
+                } else {
+                    showToast('❌ ' + data.message, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('❌ حدث خطأ', 'error');
+                console.error(error);
+            });
+        }
+
+        // ============================================================
+        // تحديث واجهة السلة - مُصلح بالكامل
+        // ============================================================
+        function updateCartUI(invoice) {
+            const cartItems = document.getElementById('cartItems');
+            const itemsCount = document.getElementById('itemsCount');
+
+            if (!invoice || !invoice.items || invoice.items.length === 0) {
+                cartItems.innerHTML = `
+                    <div class="empty-cart">
+                        <div class="icon">🛒</div>
+                        <div class="title">السلة فارغة</div>
+                        <div class="sub">اختر منتجاً من القائمة لإضافته</div>
+                    </div>
+                `;
+                itemsCount.textContent = '0 منتج';
+                document.getElementById('subtotalAmount').textContent = '0 ج.س';
+                document.getElementById('netTotal').textContent = '0 ج.س';
+                document.getElementById('discountRow').style.display = 'none';
+                document.getElementById('discountAmount').textContent = '0 ج.س';
+                return;
+            }
+
+            let html = '';
+            
+            invoice.items.forEach(function(item) {
+                const productName = item.product_name || 'منتج غير معروف';
+                const quantity = item.quantity || 0;
+                const totalPrice = item.total_price || 0;
+                
+                html += `
+                    <div class="cart-item" id="cart-item-${item.id}">
+                        <span class="name">${productName}</span>
+                        <div class="qty">
+                            <button onclick="updateCartItem(${item.id}, -1)">−</button>
+                            <input type="number" value="${quantity}" min="1" onchange="updateCartItem(${item.id}, this.value - ${quantity})">
+                            <button onclick="updateCartItem(${item.id}, 1)">+</button>
+                        </div>
+                        <span class="price">${totalPrice} ج.س</span>
+                        <button class="remove" onclick="removeFromCart(${item.id})">✕</button>
+                    </div>
+                `;
+            });
+
+            cartItems.innerHTML = html;
+            itemsCount.textContent = invoice.items.length + ' منتج';
+
+            const subtotal = invoice.total || 0;
+            const discount = invoice.discount || 0;
+            const netTotal = invoice.net_total || subtotal;
+
+            document.getElementById('subtotalAmount').textContent = subtotal.toFixed(0) + ' ج.س';
+
+            if (discount > 0) {
+                document.getElementById('discountRow').style.display = 'flex';
+                document.getElementById('discountAmount').textContent = discount.toFixed(0) + ' ج.س';
+            } else {
+                document.getElementById('discountRow').style.display = 'none';
+                document.getElementById('discountAmount').textContent = '0 ج.س';
+            }
+
+            document.getElementById('netTotal').textContent = netTotal.toFixed(0) + ' ج.س';
+            calculateChange();
+        }
+
+        // ============================================================
+        // البحث عن المنتجات
+        // ============================================================
+        let searchTimeout;
+
+        function searchProducts(event) {
+            const query = event.target.value;
+            clearTimeout(searchTimeout);
+
+            if (query.length < 2) {
+                searchTimeout = setTimeout(() => {
+                    window.location.href = '/pos/';
+                }, 300);
+                return;
+            }
+
+            searchTimeout = setTimeout(() => {
+                fetch(`/pos/search/?q=${encodeURIComponent(query)}`)
+                    .then(response => response.json())
+                    .then(data => {
+                        const grid = document.getElementById('productsGrid');
+                        const count = document.getElementById('productCount');
+
+                        if (data.products.length === 0) {
+                            grid.innerHTML = `
+                                <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:#aaa;">
+                                    <div style="font-size:48px;">🔍</div>
+                                    <p style="font-size:16px;font-weight:bold;margin-top:10px;">لا توجد نتائج</p>
+                                    <p>جرب كلمة بحث أخرى</p>
+                                </div>
+                            `;
+                            count.textContent = '0 منتج';
+                            return;
+                        }
+
+                        let html = '';
+                        data.products.forEach(product => {
+                            const stockClass = product.quantity <= 0 ? 'out' : (product.quantity <= 5 ? 'low' : '');
+                            const stockText = product.quantity <= 0 ? '❌ غير متوفر' :
+                                            (product.quantity <= 5 ? `⚠️ ${product.quantity} متبقية` : `✅ ${product.quantity} متبقية`);
+                            html += `
+                                <div class="product-card" onclick="addToCart(${product.id})">
+                                    <div class="image">
+                                        ${product.image ? `<img src="${product.image}" alt="${product.name}">` : '📱'}
+                                    </div>
+                                    <div class="name">${product.name}</div>
+                                    <div class="price">${product.price} ج.س</div>
+                                    <div class="stock ${stockClass}">${stockText}</div>
+                                </div>
+                            `;
+                        });
+                        grid.innerHTML = html;
+                        count.textContent = `عرض ${data.products.length} منتج`;
+                    })
+                    .catch(error => {
+                        console.error('خطأ في البحث:', error);
+                        showToast('❌ حدث خطأ في البحث', 'error');
+                    });
+            }, 400);
+        }
+
+        // ============================================================
+        // إظهار الإشعارات (Toast)
+        // ============================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+
+            const existingToasts = container.querySelectorAll('.toast');
+            if (existingToasts.length > 3) {
+                existingToasts[0].remove();
+            }
+
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+
+            const icons = {
+                success: '✅',
+                error: '❌',
+                warning: '⚠️',
+                info: 'ℹ️'
+            };
+
+            toast.innerHTML = `
+                <span>${icons[type] || 'ℹ️'}</span>
+                <span style="flex:1;">${message}</span>
+                <button class="close-toast" onclick="this.parentElement.remove()">✕</button>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.style.opacity = '0';
+                    toast.style.transform = 'translateX(100px)';
+                    toast.style.transition = 'all 0.4s';
+                    setTimeout(() => {
+                        if (toast.parentElement) {
+                            toast.remove();
+                        }
+                    }, 400);
+                }
+            }, 4000);
+        }
+
+        // ============================================================
+        // تهيئة الصفحة
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        searchProducts(e);
+                    }
+                });
+            }
+
+            const paidInput = document.getElementById('paidAmount');
+            if (paidInput) {
+                paidInput.addEventListener('input', calculateChange);
+            }
+
+            setTimeout(calculateChange, 500);
+        });
+    </script>
+{% endblock %}

@@ -1,0 +1,48 @@
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+env/
+venv/
+ENV/
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# Django
+*.log
+*.pot
+*.pyc
+*.sqlite3
+db.sqlite3
+db.sqlite3-journal
+media/
+staticfiles/
+.DS_Store
+*.pid
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.secrets
+
+# Backup
+*.bak
+*.backup
+backups/
+
+# System
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# النسخة العامة
+.public_version
+server_url.txt

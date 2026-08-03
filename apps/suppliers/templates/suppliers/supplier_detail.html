@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تفاصيل المورد - نظام إدارة المحلات</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .supplier-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        .info-item .label {
+            font-size: 13px;
+            color: #888;
+        }
+        .info-item .value {
+            font-size: 16px;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+        @media (max-width: 768px) {
+            .supplier-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-title">🏪 نظام إدارة <span>المحلات</span></div>
+        <div class="header-user">
+            <span>👋</span>
+            <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+            <span class="user-type">{% if user.user_type == 'admin' %}أدمن{% else %}كاشير{% endif %}</span>
+            <a href="/suppliers/" class="logout-btn" style="border-color:#667eea;color:#667eea;">🏭 الموردين</a>
+            <a href="/logout/" class="logout-btn">🚪 خروج</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="page-title">
+                <span class="icon">🏭</span>
+                {{ supplier.name }}
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="messages {{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="supplier-info">
+                <div class="info-item">
+                    <div class="label">📞 الهاتف</div>
+                    <div class="value">{{ supplier.phone }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">📧 البريد الإلكتروني</div>
+                    <div class="value">{{ supplier.email|default:'غير محدد' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">👤 جهة الاتصال</div>
+                    <div class="value">{{ supplier.contact_person|default:'غير محدد' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="label">📦 عدد المنتجات</div>
+                    <div class="value">{{ total_products }} منتج</div>
+                </div>
+                <div class="info-item" style="grid-column:1/3;">
+                    <div class="label">🏠 العنوان</div>
+                    <div class="value">{{ supplier.address|default:'غير محدد' }}</div>
+                </div>
+                {% if supplier.notes %}
+                    <div class="info-item" style="grid-column:1/3;">
+                        <div class="label">📝 ملاحظات</div>
+                        <div class="value">{{ supplier.notes }}</div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <div class="card-title">📦 المنتجات الموردة</div>
+                {% if products %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>المنتج</th>
+                                <th>سعر البيع</th>
+                                <th>الكمية</th>
+                                <th>الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for product in products %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>{{ product.name }}</td>
+                                    <td>{{ product.selling_price|floatformat:0 }} ج.س</td>
+                                    <td>
+                                        <span {% if product.is_low_stock %}style="color:#ef4444;font-weight:bold;"{% endif %}>
+                                            {{ product.quantity }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if product.is_low_stock %}
+                                            <span class="badge badge-danger">⚠️ منخفض</span>
+                                        {% else %}
+                                            <span class="badge badge-success">✅ متوفر</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p style="text-align:center;color:#aaa;padding:20px;">📭 لا توجد منتجات من هذا المورد</p>
+                {% endif %}
+            </div>
+
+            <div style="margin-top:20px;display:flex;gap:15px;flex-wrap:wrap;">
+                <a href="/suppliers/" class="btn btn-secondary">← العودة إلى الموردين</a>
+                {% if user.user_type == 'admin' %}
+                    <a href="/suppliers/edit/{{ supplier.id }}/" class="btn btn-primary">✏️ تعديل</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>

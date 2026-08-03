@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تفعيل الترخيص - نظام إدارة المحلات</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Tahoma', 'Segoe UI', Arial, sans-serif;
+            background: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            direction: rtl;
+        }
+        
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            max-width: 480px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        .logo {
+            font-size: 48px;
+            margin-bottom: 10px;
+        }
+        
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 25px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+            text-align: right;
+        }
+        
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 6px;
+            color: #333;
+            font-size: 14px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 18px;
+            font-family: monospace;
+            text-align: center;
+            letter-spacing: 2px;
+            transition: border-color 0.3s;
+            direction: ltr;
+        }
+        
+        .form-group input:focus {
+            border-color: #1976d2;
+            outline: none;
+        }
+        
+        .form-group input::placeholder {
+            letter-spacing: 0;
+            font-family: Tahoma, sans-serif;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #1557a0;
+        }
+        
+        .btn:disabled {
+            background: #999;
+            cursor: not-allowed;
+        }
+        
+        .messages {
+            margin-bottom: 20px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .messages.error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #ef9a9a;
+        }
+        
+        .messages.success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 1px solid #a5d6a7;
+        }
+        
+        .info {
+            margin-top: 20px;
+            padding: 16px;
+            background: #f5f5f5;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #555;
+        }
+        
+        .info span {
+            display: block;
+            margin-top: 5px;
+            font-size: 12px;
+            color: #888;
+        }
+        
+        .hardware-id {
+            margin-top: 15px;
+            padding: 8px;
+            background: #fafafa;
+            border: 1px dashed #ccc;
+            border-radius: 4px;
+            font-size: 11px;
+            color: #999;
+            word-break: break-all;
+        }
+        
+        .master-link {
+            margin-top: 15px;
+            font-size: 12px;
+        }
+        
+        .master-link a {
+            color: #c62828;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        
+        .master-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🔑</div>
+        <div class="title">تفعيل الترخيص</div>
+        <div class="subtitle">أدخل مفتاح الترخيص لتفعيل النظام</div>
+        
+        {% if messages %}
+            {% for message in messages %}
+                <div class="messages {{ message.tags }}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+        
+        <form method="POST">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>مفتاح الترخيص</label>
+                <input 
+                    type="text" 
+                    name="license_key" 
+                    placeholder="X7K9-MN2P-QR5T-WB3L"
+                    required
+                    autofocus
+                    maxlength="23"
+                    id="license_key"
+                >
+            </div>
+            
+            <button type="submit" class="btn">
+                🔓 تفعيل الترخيص
+            </button>
+        </form>
+        
+        <div class="info">
+            <strong>📌 ملاحظة:</strong>
+            <span>• الترخيص يرتبط بهذا الجهاز ولا يمكن نقله</span>
+            <span>• عند انتهاء الصلاحية، تواصل مع المطور للتجديد</span>
+            <span>• مفتاح الترخيص مكون من 16 حرفاً (أحرف وأرقام)</span>
+        </div>
+        
+        <div class="hardware-id">
+            <strong>معرف الجهاز:</strong>
+            <span id="hardware_id">جاري التحميل...</span>
+        </div>
+        
+        <div class="master-link">
+            <a href="/master-activate/">🔑 تفعيل مفتاح الطوارئ</a>
+        </div>
+    </div>
+    
+    <script>
+        // عرض Hardware ID للجهاز الحالي
+        fetch('/get-hardware-id/')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('hardware_id').textContent = data.hardware_id;
+            })
+            .catch(() => {
+                document.getElementById('hardware_id').textContent = 'غير متاح';
+            });
+        
+        // تنسيق مفتاح الترخيص تلقائياً (إضافة شرطات)
+        document.getElementById('license_key').addEventListener('input', function(e) {
+            let value = this.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+            let formatted = '';
+            for (let i = 0; i < value.length; i++) {
+                if (i > 0 && i % 4 === 0) {
+                    formatted += '-';
+                }
+                formatted += value[i];
+            }
+            this.value = formatted;
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تفاصيل العميل - نظام إدارة المحلات</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <style>
+        .customer-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .info-card {
+            background: #f8f9fa;
+            padding: 15px 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        .info-card .label {
+            font-size: 13px;
+            color: #888;
+        }
+        .info-card .value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #1a1a2e;
+        }
+        .info-card .value.debt {
+            color: #ef4444;
+        }
+        @media (max-width: 768px) {
+            .customer-info {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-title">🏪 نظام إدارة <span>المحلات</span></div>
+        <div class="header-user">
+            <span>👋</span>
+            <span class="user-name">{{ user.get_full_name|default:user.username }}</span>
+            <span class="user-type">{% if user.user_type == 'admin' %}أدمن{% else %}كاشير{% endif %}</span>
+            <a href="/customers/" class="logout-btn" style="border-color:#667eea;color:#667eea;">👤 العملاء</a>
+            <a href="/logout/" class="logout-btn">🚪 خروج</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="main-content">
+            <div class="page-title">
+                <span class="icon">👤</span>
+                {{ customer.name }}
+                <span style="font-size:14px;color:#888;font-weight:normal;">({{ customer.phone }})</span>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="messages {{ message.tags }}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            <div class="customer-info">
+                <div class="info-card">
+                    <div class="label">📋 إجمالي الفواتير</div>
+                    <div class="value">{{ total_invoices }}</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">💰 إجمالي المشتريات</div>
+                    <div class="value">{{ total_spent|floatformat:0 }} ج.س</div>
+                </div>
+                <div class="info-card">
+                    <div class="label">📊 المبلغ المستحق</div>
+                    <div class="value {% if outstanding_debt > 0 %}debt{% endif %}">
+                        {% if outstanding_debt > 0 %}
+                            {{ outstanding_debt|floatformat:0 }} ج.س
+                        {% else %}
+                            ✅ لا يوجد
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📋 فواتير العميل</div>
+                {% if invoices %}
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>رقم الفاتورة</th>
+                                <th>التاريخ</th>
+                                <th>المجموع</th>
+                                <th>حالة الدفع</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for invoice in invoices %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>#{{ invoice.invoice_number }}</td>
+                                    <td>{{ invoice.created_at|date:'Y-m-d' }}</td>
+                                    <td>{{ invoice.total_amount|floatformat:0 }} ج.س</td>
+                                    <td>
+                                        <span class="badge {% if invoice.payment_status == 'paid' %}badge-success{% elif invoice.payment_status == 'partial' %}badge-warning{% else %}badge-danger{% endif %}">
+                                            {{ invoice.get_payment_status_display }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                {% else %}
+                    <p style="text-align:center;color:#aaa;padding:20px;">📭 لا توجد فواتير لهذا العميل</p>
+                {% endif %}
+            </div>
+
+            <div style="margin-top:20px;display:flex;gap:15px;flex-wrap:wrap;">
+                <a href="/customers/" class="btn btn-secondary">← العودة إلى العملاء</a>
+                {% if user.user_type == 'admin' %}
+                    <a href="/customers/edit/{{ customer.id }}/" class="btn btn-primary">✏️ تعديل</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</body>
+</html>
